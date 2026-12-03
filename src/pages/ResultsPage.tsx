@@ -78,7 +78,7 @@ export function ResultsPage() {
           <Info label="Docente(s) acompañante(s)" value={companions.map((e) => e.teacher?.full_name).join(', ') || '—'} />
         </dl>
         <p className="mt-2 text-xs text-slate-500">
-          Puntos prom.: promedio de los puntos asignados por la comisión. Sin conversión a nota.
+          Puntos: los del nivel más cercano al promedio de la comisión (si equidista de dos niveles, el inferior). Sin conversión a nota.
         </p>
       </section>
 
@@ -102,8 +102,8 @@ export function ResultsPage() {
                       <div className="text-[10px] font-normal text-slate-500">{ROLE_LABEL[e.role]}</div>
                     </th>
                   ))}
-                  <th className="p-1.5 text-center">Nivel frecuente</th>
-                  <th className="p-1.5 text-center">Puntos prom.</th>
+                  <th className="p-1.5 text-center">Nivel resultante</th>
+                  <th className="p-1.5 text-center">Puntos</th>
                 </tr>
               </thead>
               <tbody>
@@ -126,10 +126,10 @@ export function ResultsPage() {
                           </td>
                         )
                       })}
-                      <td className={`p-1.5 text-center font-medium ${it.modalLevel ? LEVEL_CELL[it.modalLevel] : ''}`}>
-                        {it.modalLevel ? LEVEL_LABEL[it.modalLevel] : '—'}
+                      <td className={`p-1.5 text-center font-medium ${it.resultLevel ? LEVEL_CELL[it.resultLevel] : ''}`}>
+                        {it.resultLevel ? LEVEL_LABEL[it.resultLevel] : '—'}
                       </td>
-                      <td className="p-1.5 text-center font-semibold whitespace-nowrap">{formatPoints(it.avgPoints)} <span className="font-normal text-slate-500">/ {formatPoints(it.maxPoints)}</span></td>
+                      <td className="p-1.5 text-center font-semibold whitespace-nowrap" title={it.avgPoints === null ? undefined : `Promedio real: ${formatPoints(it.avgPoints)}`}>{formatPoints(it.points)} <span className="font-normal text-slate-500">/ {formatPoints(it.maxPoints)}</span></td>
                     </tr>
                   )),
                 ])}

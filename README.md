@@ -7,8 +7,8 @@ exposición final con dos instrumentos **separados**:
 - **ES3 – Demostración de la Implementación**
 
 Cada evaluador valora cada indicador **por estudiante** con *Excelente / Bueno / Insatisfactorio*. El sistema muestra una
-**rúbrica resultante por instrumento** (nunca mezcladas), con el promedio de puntos entre evaluadores y el nivel más
-frecuente, sin conversión a nota. Cada rúbrica se puede imprimir o guardar como PDF.
+**rúbrica resultante por instrumento** (nunca mezcladas). En cada indicador se asigna el puntaje del nivel más
+cercano al promedio de la comisión (si equidista de dos niveles, el inferior), sin conversión a nota. Cada rúbrica se puede imprimir o guardar como PDF.
 
 **Stack:** React + Vite + TypeScript + Tailwind CSS · Supabase (PostgreSQL, Auth anónima, Realtime) · GitHub Pages.
 
@@ -93,7 +93,7 @@ políticas.
 ```
 supabase/schema.sql     tablas, funciones RPC, vista de resultados, RLS y Realtime
 supabase/seed.sql       instrumentos, criterios, indicadores, ponderaciones y puntajes
-src/lib/scoring.ts      consolidación (promedio, nivel modal, totales) — con tests
+src/lib/scoring.ts      consolidación (nivel más cercano al promedio, totales) — con tests
 src/lib/rut.ts          validación y formato de RUT — con tests
 src/lib/timer.ts        cronómetro compartido — con tests
 src/lib/suggest.ts      sugerencia de sesión por fecha/hora — con tests

@@ -7,10 +7,12 @@ export interface ItemResult {
   levels: Record<string, Level | undefined>
   comments: { evaluatorId: string; comment: string }[]
   count: number
-  /** Promedio de los puntos obtenidos entre los evaluadores que valoraron. */
+  /** Promedio real de los puntos de los evaluadores que valoraron (referencial). */
   avgPoints: number | null
-  /** Nivel más frecuente (empate → el nivel más bajo). */
-  modalLevel: Level | null
+  /** Nivel resultante: el nivel cuyo puntaje está más cerca del promedio (empate → nivel inferior). */
+  resultLevel: Level | null
+  /** Puntaje asignado: el del nivel resultante. */
+  points: number | null
   maxPoints: number
 }
 
@@ -22,7 +24,7 @@ export interface CriterionResult {
 export interface StudentResult {
   student: Student
   criteria: CriterionResult[]
-  /** Suma de los promedios por indicador. */
+  /** Suma de los puntajes asignados (nivel resultante) por indicador. */
   total: number
   /** Puntaje máximo posible (suma de puntos de "Excelente"). */
   maxTotal: number
@@ -37,18 +39,20 @@ export function maxPoints(item: RubricItem): number {
   return Math.max(...LEVELS.map((l) => item.points[l] ?? 0))
 }
 
-export function modalLevel(levels: Level[]): Level | null {
-  if (levels.length === 0) return null
-  const counts = new Map<Level, number>()
-  for (const l of levels) counts.set(l, (counts.get(l) ?? 0) + 1)
-  let best: Level | null = null
-  let bestCount = 0
-  // LEVELS va de mayor a menor; con ">=" el empate queda en el nivel más bajo.
+/**
+ * Nivel del indicador cuyo puntaje está más cerca de `avg`.
+ * Si dos niveles quedan a la misma distancia, se asigna el de menor puntaje.
+ */
+export function nearestLevel(item: RubricItem, avg: number): Level {
+  let best: Level = LEVELS[0]
+  let bestDist = Infinity
   for (const l of LEVELS) {
-    const c = counts.get(l) ?? 0
-    if (c > 0 && c >= bestCount) {
+    const p = item.points[l] ?? 0
+    const d = Math.abs(p - avg)
+    const tie = Math.abs(d - bestDist) < 1e-9
+    if ((d < bestDist && !tie) || (tie && p < (item.points[best] ?? 0))) {
       best = l
-      bestCount = c
+      bestDist = Math.min(d, bestDist)
     }
   }
   return best
@@ -106,14 +110,19 @@ export function buildInstrumentResults(
             evaluatorTotals[e.id] = null
           }
         }
-        const avgPoints = marked.length ? round2(sum / marked.length) : null
+        const avg = marked.length ? sum / marked.length : null
+        const resultLevel = avg === null ? null : nearestLevel(item, avg)
+        const points = resultLevel === null ? null : (item.points[resultLevel] ?? 0)
         const mx = maxPoints(item)
-        if (avgPoints !== null) {
-          total += avgPoints
+        if (points !== null) {
+          total += points
           answered++
         }
         maxTotal += mx
-        return { item, levels, comments, count: marked.length, avgPoints, modalLevel: modalLevel(marked), maxPoints: mx }
+        return {
+          item, levels, comments, count: marked.length,
+          avgPoints: avg === null ? null : round2(avg), resultLevel, points, maxPoints: mx,
+        }
       }),
     }))
 
