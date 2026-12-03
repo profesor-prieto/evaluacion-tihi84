@@ -11,18 +11,18 @@ const es3: Instrument = {
   sort: 2,
   criteria: [
     {
-      id: 'c1', instrument_code: 'ES3', code: '3.1.1', description: '', sort: 1,
+      id: 'c1', instrument_code: 'ES3', code: '3.1.1', description: '', short_description: null, sort: 1,
       items: [
-        { id: 'i1', criterion_id: 'c1', number: 1, description: '', weight: 15, sort: 1, points: pts(15, 9, 0) },
-        { id: 'i2', criterion_id: 'c1', number: 2, description: '', weight: 20, sort: 2, points: pts(20, 12, 2) },
+        { id: 'i1', criterion_id: 'c1', number: 1, description: '', short_description: null, weight: 15, sort: 1, points: pts(15, 9, 0) },
+        { id: 'i2', criterion_id: 'c1', number: 2, description: '', short_description: null, weight: 20, sort: 2, points: pts(20, 12, 2) },
       ],
     },
   ],
 }
 const es4: Instrument = {
   ...es3, code: 'ES4',
-  criteria: [{ id: 'c9', instrument_code: 'ES4', code: '3.1.3', description: '', sort: 1,
-    items: [{ id: 'x1', criterion_id: 'c9', number: 1, description: '', weight: 10, sort: 1, points: pts(10, 5, 0) }] }],
+  criteria: [{ id: 'c9', instrument_code: 'ES4', code: '3.1.3', description: '', short_description: null, sort: 1,
+    items: [{ id: 'x1', criterion_id: 'c9', number: 1, description: '', short_description: null, weight: 10, sort: 1, points: pts(10, 5, 0) }] }],
 }
 const students: Student[] = [
   { id: 's1', session_id: 'S', full_name: 'Ana', sort: 1 },

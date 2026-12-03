@@ -3,11 +3,12 @@ import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { fetchInstruments } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { directorNames } from '../lib/director'
 import { formatDateTime, formatPoints } from '../lib/format'
 import { buildInstrumentResults } from '../lib/scoring'
 import { errorMessage } from '../lib/supabase'
 import { useSessionLive } from '../lib/useSessionLive'
-import { LEVEL_LABEL, ROLE_LABEL, type Instrument, type Level } from '../types'
+import { LEVEL_LABEL, ROLE_LABEL, shortText, type Instrument, type Level } from '../types'
 
 const LEVEL_CELL: Record<Level, string> = {
   excelente: 'bg-green-50 text-green-800',
@@ -65,20 +66,19 @@ export function ResultsPage() {
             Proyecto de Título (TIHI84) · Ingeniería en Informática · Unidad 3: Defensa del Proyecto
           </div>
           <h1 className="mt-1 text-xl font-bold">
-            Rúbrica resultante {instrument.code} – {instrument.name} <span className="font-normal text-slate-500">(ponderación {instrument.weight}%)</span>
+            Rúbrica resultante {instrument.code} – {instrument.name}
           </h1>
         </header>
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
           <Info label="Proyecto" value={session.project_name} />
           <Info label="Fecha y hora" value={formatDateTime(session.presented_at)} />
           <Info label="Integrantes" value={bundle.students.map((s) => s.full_name).join(', ')} />
-          <Info label="Director de Carrera" value={session.director_name || '—'} />
+          <Info label="Director de Carrera" value={directorNames(session, evaluators)} />
           <Info label="Docente Guía" value={guide?.teacher?.full_name ?? '—'} />
           <Info label="Docente(s) acompañante(s)" value={companions.map((e) => e.teacher?.full_name).join(', ') || '—'} />
         </dl>
         <p className="mt-2 text-xs text-slate-500">
-          Escala: Excelente · Bueno · Insatisfactorio. El consolidado por indicador es el promedio de los puntos asignados por
-          los evaluadores que valoraron; se indica además el nivel más frecuente. Sin conversión a nota.
+          Puntos prom.: promedio de los puntos asignados por la comisión. Sin conversión a nota.
         </p>
       </section>
 
@@ -95,49 +95,46 @@ export function ResultsPage() {
             <table className="results-table w-full border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-100 text-left">
-                  <th className="min-w-72 p-2">Indicador</th>
-                  <th className="p-2 text-center">Pond.</th>
+                  <th className="min-w-56 p-1.5">Indicador</th>
                   {evaluators.map((e) => (
-                    <th key={e.id} className="min-w-28 p-2 text-center">
+                    <th key={e.id} className="min-w-24 p-1.5 text-center">
                       {e.teacher?.full_name}
                       <div className="text-[10px] font-normal text-slate-500">{ROLE_LABEL[e.role]}</div>
                     </th>
                   ))}
-                  <th className="p-2 text-center">Nivel más frecuente</th>
-                  <th className="p-2 text-center">Puntos (prom.)</th>
+                  <th className="p-1.5 text-center">Nivel frecuente</th>
+                  <th className="p-1.5 text-center">Puntos prom.</th>
                 </tr>
               </thead>
               <tbody>
                 {r.criteria.map((c) => [
                   <tr key={c.criterion.id} className="bg-slate-50">
-                    <td colSpan={4 + evaluators.length} className="p-2 text-xs font-semibold">
-                      Criterio {c.criterion.code}. <span className="font-normal">{c.criterion.description}</span>
+                    <td colSpan={3 + evaluators.length} className="px-1.5 py-1 text-xs font-semibold" title={c.criterion.description}>
+                      Criterio {c.criterion.code} · <span className="font-normal">{shortText(c.criterion)}</span>
                     </td>
                   </tr>,
                   ...c.items.map((it) => (
-                    <tr key={it.item.id} className="border-t border-slate-200 align-top">
-                      <td className="p-2">
-                        <span className="font-mono text-xs font-semibold">{c.criterion.code}.{it.item.number}</span> {it.item.description}
+                    <tr key={it.item.id} className="border-t border-slate-200">
+                      <td className="p-1.5" title={it.item.description}>
+                        <span className="font-mono text-xs font-semibold">{c.criterion.code}.{it.item.number}</span> {shortText(it.item)}
                       </td>
-                      <td className="p-2 text-center">{formatPoints(it.item.weight)}</td>
                       {evaluators.map((e) => {
                         const l = it.levels[e.id]
                         return (
-                          <td key={e.id} className={`p-2 text-center ${l ? LEVEL_CELL[l] : 'text-slate-400'}`}>
-                            {l ? <>{LEVEL_LABEL[l]}<div className="text-[10px]">{formatPoints(it.item.points[l])} pts</div></> : '—'}
+                          <td key={e.id} className={`p-1.5 text-center ${l ? LEVEL_CELL[l] : 'text-slate-400'}`}>
+                            {l ? <>{LEVEL_LABEL[l]} <span className="text-[10px] opacity-75">({formatPoints(it.item.points[l])})</span></> : '—'}
                           </td>
                         )
                       })}
-                      <td className={`p-2 text-center font-medium ${it.modalLevel ? LEVEL_CELL[it.modalLevel] : ''}`}>
+                      <td className={`p-1.5 text-center font-medium ${it.modalLevel ? LEVEL_CELL[it.modalLevel] : ''}`}>
                         {it.modalLevel ? LEVEL_LABEL[it.modalLevel] : '—'}
                       </td>
-                      <td className="p-2 text-center font-semibold">{formatPoints(it.avgPoints)} <span className="font-normal text-slate-500">/ {formatPoints(it.maxPoints)}</span></td>
+                      <td className="p-1.5 text-center font-semibold whitespace-nowrap">{formatPoints(it.avgPoints)} <span className="font-normal text-slate-500">/ {formatPoints(it.maxPoints)}</span></td>
                     </tr>
                   )),
                 ])}
                 <tr className="border-t-2 border-slate-400 bg-slate-100 font-semibold">
-                  <td className="p-2">Total {instrument.code}</td>
-                  <td className="p-2 text-center">{formatPoints(instrument.criteria.flatMap((c) => c.items).reduce((n, i) => n + i.weight, 0))}</td>
+                  <td className="p-1.5">Total {instrument.code}</td>
                   {evaluators.map((e) => (
                     <td key={e.id} className="p-2 text-center">
                       {r.evaluatorTotals[e.id] === null ? <span className="font-normal text-slate-400">incompleto</span> : formatPoints(r.evaluatorTotals[e.id])}

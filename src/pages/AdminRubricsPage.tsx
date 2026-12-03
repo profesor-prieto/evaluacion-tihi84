@@ -4,7 +4,7 @@ import { fetchInstruments, updateLevelPoints } from '../lib/api'
 import { formatPoints } from '../lib/format'
 import { maxPoints } from '../lib/scoring'
 import { errorMessage } from '../lib/supabase'
-import { LEVELS, LEVEL_LABEL, type Instrument, type Level } from '../types'
+import { LEVELS, LEVEL_LABEL, shortText, type Instrument, type Level } from '../types'
 
 /** Edición del puntaje que otorga cada nivel de valoración en cada indicador. */
 export function AdminRubricsPage() {
@@ -51,7 +51,7 @@ export function AdminRubricsPage() {
               <tbody>
                 {items.map(({ c, i }) => (
                   <tr key={i.id} className="border-t border-slate-100 align-top">
-                    <td className="py-2 pr-3"><span className="font-mono text-xs font-semibold">{c.code}.{i.number}</span> {i.description}</td>
+                    <td className="py-2 pr-3"><span className="font-mono text-xs font-semibold">{c.code}.{i.number}</span> <span title={i.description}>{shortText(i)}</span></td>
                     {LEVELS.map((l) => (
                       <td key={l} className="py-2 text-center">
                         <input

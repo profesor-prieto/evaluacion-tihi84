@@ -16,7 +16,6 @@ function emptyDraft(teacherId: string): SessionDraft {
   return {
     project_name: '',
     presented_at: toLocalInput(d),
-    director_name: '',
     students: [{ full_name: '' }, { full_name: '' }, { full_name: '' }],
     evaluators: [{ teacher_id: teacherId, role: 'guia' }],
   }
@@ -39,7 +38,6 @@ export function SessionFormPage() {
           setDraft({
             project_name: session.project_name,
             presented_at: toLocalInput(session.presented_at),
-            director_name: session.director_name,
             students: students.map((s) => ({ id: s.id, full_name: s.full_name })),
             evaluators: evaluators.map((e) => ({ id: e.id, teacher_id: e.teacher_id, role: e.role })),
           }),
@@ -87,18 +85,14 @@ export function SessionFormPage() {
     <form onSubmit={(e) => void onSubmit(e)} className="space-y-6">
       <h1 className="text-2xl font-semibold">{id ? 'Editar sesión de evaluación' : 'Nueva sesión de evaluación'}</h1>
 
-      <section className="card grid gap-4 md:grid-cols-2">
-        <label className="md:col-span-2">
+      <section className="card grid gap-4 md:grid-cols-[1fr_16rem]">
+        <label>
           <span className="label">Nombre del Proyecto de Título</span>
           <input className="input" value={draft.project_name} onChange={(e) => set({ project_name: e.target.value })} required />
         </label>
         <label>
           <span className="label">Fecha y hora de exposición</span>
           <input type="datetime-local" className="input" value={draft.presented_at} onChange={(e) => set({ presented_at: e.target.value })} required />
-        </label>
-        <label>
-          <span className="label">Director de Carrera</span>
-          <input className="input" value={draft.director_name} onChange={(e) => set({ director_name: e.target.value })} />
         </label>
       </section>
 

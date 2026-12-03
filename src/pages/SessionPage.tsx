@@ -9,7 +9,7 @@ import { formatDateTime } from '../lib/format'
 import { evaluatorProgress } from '../lib/scoring'
 import { errorMessage } from '../lib/supabase'
 import { useSessionLive } from '../lib/useSessionLive'
-import { ROLE_LABEL, type Evaluation, type Instrument, type InstrumentCode, type Level } from '../types'
+import { ROLE_LABEL, shortText, type Evaluation, type Instrument, type InstrumentCode, type Level } from '../types'
 import { StatusBadge } from './HomePage'
 
 export function SessionPage() {
@@ -122,7 +122,7 @@ export function SessionPage() {
             {isGuide && <Link to={`/sessions/${session.id}/edit`} className="btn-secondary">Editar datos</Link>}
           </div>
         </div>
-        <dl className="mt-4 grid gap-3 text-sm md:grid-cols-3">
+        <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
           <div>
             <dt className="label">Integrantes</dt>
             <dd>{students.map((s) => <div key={s.id}>{s.full_name}</div>)}</dd>
@@ -130,10 +130,6 @@ export function SessionPage() {
           <div>
             <dt className="label">Comisión evaluadora</dt>
             <dd>{evaluators.map((e) => <div key={e.id}>{e.teacher?.full_name} <span className="text-slate-500">· {ROLE_LABEL[e.role]}</span></div>)}</dd>
-          </div>
-          <div>
-            <dt className="label">Director de Carrera</dt>
-            <dd>{session.director_name || '—'}</dd>
           </div>
         </dl>
       </section>
@@ -204,7 +200,7 @@ export function SessionPage() {
                 onClick={() => setTab(i.code)}
                 className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === i.code ? 'border-red-700 text-red-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
               >
-                {i.code} · {i.name} <span className="font-normal text-slate-400">({i.weight}%)</span>
+                {i.code} · {i.name}
                 {completedFlag(i.code) && <span className="ml-1 text-green-700">✓</span>}
               </button>
             ))}
@@ -229,8 +225,8 @@ export function SessionPage() {
               </div>
 
               {studentId && instrument.criteria.map((c) => (
-                <div key={c.id} className="space-y-2">
-                  <h3 className="text-sm font-semibold text-slate-700">Criterio {c.code} <span className="font-normal">{c.description}</span></h3>
+                <div key={c.id} className="space-y-1.5">
+                  <h3 className="pt-1 text-sm font-semibold text-slate-700" title={c.description}>Criterio {c.code} · <span className="font-normal">{shortText(c)}</span></h3>
                   {c.items.map((it) => {
                     const key = `${studentId}|${it.id}`
                     return (

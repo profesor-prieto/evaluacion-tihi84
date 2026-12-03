@@ -57,6 +57,7 @@ create table if not exists rubric_criteria (
   instrument_code text not null references instruments (code) on delete cascade,
   code            text not null,             -- 3.1.3, 3.1.4, ...
   description     text not null,
+  short_description text,                    -- texto breve para pantalla
   sort            int not null,
   unique (instrument_code, code)
 );
@@ -66,6 +67,7 @@ create table if not exists rubric_items (
   criterion_id uuid not null references rubric_criteria (id) on delete cascade,
   number       int not null,                 -- número del indicador dentro del instrumento
   description  text not null,
+  short_description text,                    -- texto breve para pantalla
   weight       numeric(6,2) not null,        -- ponderación del indicador en la tabla (total 100)
   sort         int not null
 );

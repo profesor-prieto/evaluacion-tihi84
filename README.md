@@ -3,8 +3,8 @@
 Aplicación web para que la comisión evaluadora de Proyecto de Título (Ingeniería en Informática, INACAP) evalúe en línea la
 exposición final con dos instrumentos **separados**:
 
-- **ES4 – Defensa del Proyecto** (35%)
-- **ES3 – Demostración de la Implementación** (25%)
+- **ES4 – Defensa del Proyecto**
+- **ES3 – Demostración de la Implementación**
 
 Cada evaluador valora cada indicador **por estudiante** con *Excelente / Bueno / Insatisfactorio*. El sistema muestra una
 **rúbrica resultante por instrumento** (nunca mezcladas), con el promedio de puntos entre evaluadores y el nivel más
@@ -16,11 +16,12 @@ frecuente, sin conversión a nota. Cada rúbrica se puede imprimir o guardar com
 
 - **Ingreso con RUT** (validado con dígito verificador) — sin contraseña por ahora.
 - **Selección del proyecto**: se sugiere la sesión más cercana a la fecha y hora actual.
-- **Sesiones**: proyecto, fecha/hora, integrantes (3 por defecto, ±), Director de Carrera, comisión (Docente Guía,
-  Director, acompañantes; 1 o más).
+- **Sesiones**: proyecto, fecha/hora, integrantes (3 por defecto, ±) y comisión evaluadora (Docente Guía,
+  Director de Carrera, acompañantes; 1 o más). El Director de Carrera se define solo en la comisión.
 - **Cronómetro compartido**: el Docente Guía inicia/pausa/reinicia; toda la comisión ve el tiempo en tiempo real
   (defensa ≤ 12 min, demostración ≤ 8 min, referencia 20 min).
-- **Evaluación** en pestañas separadas ES4 | ES3, por estudiante, con observaciones opcionales y guardado automático.
+- **Evaluación** en pestañas separadas ES4 | ES3, por estudiante, en filas compactas (texto breve de cada indicador;
+  el texto oficial completo se ve con ⓘ), con observaciones opcionales y guardado automático.
 - **Avance de la comisión** en tiempo real para el Docente Guía.
 - **Rúbricas resultantes** ES4 y ES3 por separado, imprimibles (A4 horizontal, una hoja por estudiante, con firmas).
 - **Administración**: docentes (RUT, nombre, administrador) y puntajes por nivel de cada indicador.
@@ -55,6 +56,7 @@ Editables desde **Puntajes** (solo administradores).
 1. Crear un proyecto gratuito en <https://supabase.com>.
 2. **Authentication → Sign In / Providers**: activar **Allow anonymous sign-ins**.
 3. **SQL Editor**: ejecutar `supabase/schema.sql` y luego `supabase/seed.sql`.
+   En una base ya existente, aplicar además los scripts de `supabase/migrations/` en orden.
 4. Reemplazar el administrador inicial (RUT `11.111.111-1`) por el docente real:
    ```sql
    update teachers set rut = '12345678-5', full_name = 'Nombre Apellido' where rut = '11111111-1';

@@ -132,7 +132,6 @@ export async function fetchClockOffset(): Promise<number> {
 export interface SessionDraft {
   project_name: string
   presented_at: string
-  director_name: string
   students: { id?: string; full_name: string }[]
   evaluators: { id?: string; teacher_id: string; role: SessionEvaluator['role'] }[]
 }
@@ -142,7 +141,6 @@ export async function saveSession(draft: SessionDraft, createdBy: string, id?: s
   const base = {
     project_name: draft.project_name.trim(),
     presented_at: new Date(draft.presented_at).toISOString(),
-    director_name: draft.director_name.trim(),
   }
   let sessionId = id
   if (sessionId) {

@@ -9,6 +9,10 @@ export const LEVEL_LABEL: Record<Level, string> = {
   bueno: 'Bueno',
   insatisfactorio: 'Insatisfactorio',
 }
+/** Texto breve para pantalla (o el oficial si no hay versión breve). */
+export const shortText = (x: { description: string; short_description: string | null }) =>
+  x.short_description?.trim() || x.description
+
 export const ROLE_LABEL: Record<EvaluatorRole, string> = {
   guia: 'Docente Guía',
   director: 'Director de Carrera',
@@ -33,6 +37,7 @@ export interface RubricItem {
   criterion_id: string
   number: number
   description: string
+  short_description: string | null
   weight: number
   sort: number
   points: Record<Level, number>
@@ -43,6 +48,7 @@ export interface RubricCriterion {
   instrument_code: InstrumentCode
   code: string
   description: string
+  short_description: string | null
   sort: number
   items: RubricItem[]
 }
