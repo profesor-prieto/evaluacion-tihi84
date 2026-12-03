@@ -1,3 +1,4 @@
+import { UserPlus } from 'lucide-react'
 import { useState } from 'react'
 import { createTeacher } from '../lib/api'
 import { formatRut, isValidRut, normalizeRut } from '../lib/rut'
@@ -30,14 +31,14 @@ export function TeacherQuickAdd({ onCreated }: { onCreated: (t: Teacher) => void
   }
 
   return (
-    <div className="rounded-md border border-dashed border-slate-300 p-3">
+    <div className="rounded-xl border border-dashed border-slate-300 bg-surface/60 p-3">
       <div className="mb-2 text-xs font-semibold uppercase text-slate-500">Registrar docente nuevo</div>
       <div className="flex flex-wrap gap-2">
         <input className="input w-40" placeholder="RUT" value={rut} onChange={(e) => setRut(formatRut(e.target.value))} />
         <input className="input min-w-48 flex-1" placeholder="Nombre completo" value={name} onChange={(e) => setName(e.target.value)} />
-        <button type="button" className="btn-secondary" disabled={busy} onClick={() => void add()}>Registrar</button>
+        <button type="button" className="btn-dark" disabled={busy} onClick={() => void add()}><UserPlus className="h-4 w-4" />Registrar</button>
       </div>
-      {error && <p className="mt-1 text-xs text-red-700">{error}</p>}
+      {error && <p className="mt-1 text-xs text-brand">{error}</p>}
     </div>
   )
 }

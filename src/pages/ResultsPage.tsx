@@ -1,6 +1,8 @@
+import { ChevronLeft, FileText, GraduationCap, Info, Printer } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { IconTile } from '../components/ui'
 import { fetchInstruments } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { directorNames } from '../lib/director'
@@ -11,9 +13,9 @@ import { useSessionLive } from '../lib/useSessionLive'
 import { LEVEL_LABEL, ROLE_LABEL, shortText, type Instrument, type Level } from '../types'
 
 const LEVEL_CELL: Record<Level, string> = {
-  excelente: 'bg-green-50 text-green-800',
+  excelente: 'bg-emerald-50 text-emerald-800',
   bueno: 'bg-amber-50 text-amber-800',
-  insatisfactorio: 'bg-red-50 text-red-800',
+  insatisfactorio: 'bg-brand-soft text-brand-dark',
 }
 
 /** Rúbrica resultante de UN instrumento (ES4 o ES3), sin mezclar con el otro. */
@@ -48,58 +50,68 @@ export function ResultsPage() {
   return (
     <div className="space-y-5">
       <div className="no-print flex flex-wrap items-center justify-between gap-2">
-        <Link to={`/sessions/${session.id}`} className="text-sm text-red-700 hover:underline">← Volver a la sesión</Link>
+        <Link to={`/sessions/${session.id}`} className="btn-ghost"><ChevronLeft className="h-4 w-4" />Volver a la sesión</Link>
         <div className="flex gap-2">
           {other && <Link to={`/sessions/${session.id}/results/${other.code}`} className="btn-secondary">Ver {other.code}</Link>}
-          <button className="btn-primary" onClick={() => window.print()}>Imprimir / Guardar PDF</button>
+          <button className="btn-primary" onClick={() => window.print()}><Printer className="h-4 w-4" />Imprimir / Guardar PDF</button>
         </div>
       </div>
       {session.status !== 'finalizada' && (
-        <p className="no-print rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+        <p className="no-print flex items-center gap-2 rounded-xl bg-amber-50 px-4 py-2.5 text-sm text-amber-800"><Info className="h-4 w-4" />
           Resultados preliminares: la sesión aún no está finalizada{isGuide ? ' y se actualizan en tiempo real' : ''}.
         </p>
       )}
 
-      <section className="print-sheet card">
-        <header className="border-b border-slate-200 pb-3">
-          <div className="text-xs uppercase tracking-wide text-slate-500">
-            Proyecto de Título (TIHI84) · Ingeniería en Informática · Unidad 3: Defensa del Proyecto
+      <section className="print-sheet card overflow-hidden p-0">
+        <header className="flex items-center gap-4 border-b-4 border-brand bg-ink px-5 py-4 text-white">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand"><FileText className="h-5 w-5" /></span>
+          <div>
+            <div className="eyebrow text-white/60">Proyecto de Título (TIHI84) · Ingeniería en Informática · Unidad 3</div>
+            <h1 className="text-xl font-bold leading-tight">Rúbrica resultante {instrument.code} – {instrument.name}</h1>
           </div>
-          <h1 className="mt-1 text-xl font-bold">
-            Rúbrica resultante {instrument.code} – {instrument.name}
-          </h1>
         </header>
+        <div className="px-5 pb-4">
         <dl className="mt-3 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-          <Info label="Proyecto" value={session.project_name} />
-          <Info label="Fecha y hora" value={formatDateTime(session.presented_at)} />
-          <Info label="Integrantes" value={bundle.students.map((s) => s.full_name).join(', ')} />
-          <Info label="Director de Carrera" value={directorNames(session, evaluators)} />
-          <Info label="Docente Guía" value={guide?.teacher?.full_name ?? '—'} />
-          <Info label="Docente(s) acompañante(s)" value={companions.map((e) => e.teacher?.full_name).join(', ') || '—'} />
+          <InfoRow label="Proyecto" value={session.project_name} />
+          <InfoRow label="Fecha y hora" value={formatDateTime(session.presented_at)} />
+          <InfoRow label="Integrantes" value={bundle.students.map((s) => s.full_name).join(', ')} />
+          <InfoRow label="Director de Carrera" value={directorNames(session, evaluators)} />
+          <InfoRow label="Docente Guía" value={guide?.teacher?.full_name ?? '—'} />
+          <InfoRow label="Docente(s) acompañante(s)" value={companions.map((e) => e.teacher?.full_name).join(', ') || '—'} />
         </dl>
         <p className="mt-2 text-xs text-slate-500">
           Puntos: los del nivel más cercano al promedio de la comisión (si equidista de dos niveles, el inferior). Sin conversión a nota.
         </p>
+        </div>
       </section>
 
       {results.map((r, idx) => (
         <section key={r.student.id} className={`print-sheet card ${idx > 0 ? 'print-break' : ''}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold">{r.student.full_name}</h2>
-            <span className="text-sm">
-              {instrument.code} · Puntaje consolidado: <b className="text-lg">{formatPoints(r.total)}</b> / {formatPoints(r.maxTotal)}
-              {r.answered < r.itemsCount && <span className="ml-2 text-amber-700">({r.itemsCount - r.answered} indicador(es) sin valorar)</span>}
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <IconTile icon={GraduationCap} />
+              <div>
+                <div className="eyebrow text-slate-500">Estudiante · {instrument.code}</div>
+                <h2 className="text-lg font-bold leading-tight">{r.student.full_name}</h2>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="eyebrow text-slate-500">Puntaje consolidado</div>
+              <div className="text-2xl font-bold leading-tight">
+                <span className="text-brand">{formatPoints(r.total)}</span><span className="text-base font-medium text-slate-400"> / {formatPoints(r.maxTotal)}</span>
+              </div>
+              {r.answered < r.itemsCount && <div className="text-xs text-amber-700">{r.itemsCount - r.answered} indicador(es) sin valorar</div>}
+            </div>
           </div>
           <div className="mt-3 overflow-x-auto">
             <table className="results-table w-full border-collapse text-sm">
               <thead>
-                <tr className="bg-slate-100 text-left">
+                <tr className="bg-ink text-left text-white">
                   <th className="min-w-56 p-1.5">Indicador</th>
                   {evaluators.map((e) => (
                     <th key={e.id} className="min-w-24 p-1.5 text-center">
                       {e.teacher?.full_name}
-                      <div className="text-[10px] font-normal text-slate-500">{ROLE_LABEL[e.role]}</div>
+                      <div className="text-[10px] font-normal text-white/60">{ROLE_LABEL[e.role]}</div>
                     </th>
                   ))}
                   <th className="p-1.5 text-center">Nivel resultante</th>
@@ -108,7 +120,7 @@ export function ResultsPage() {
               </thead>
               <tbody>
                 {r.criteria.map((c) => [
-                  <tr key={c.criterion.id} className="bg-slate-50">
+                  <tr key={c.criterion.id} className="bg-brand-soft text-brand">
                     <td colSpan={3 + evaluators.length} className="px-1.5 py-1 text-xs font-semibold" title={c.criterion.description}>
                       Criterio {c.criterion.code} · <span className="font-normal">{shortText(c.criterion)}</span>
                     </td>
@@ -133,7 +145,7 @@ export function ResultsPage() {
                     </tr>
                   )),
                 ])}
-                <tr className="border-t-2 border-slate-400 bg-slate-100 font-semibold">
+                <tr className="border-t-2 border-ink bg-surface font-bold">
                   <td className="p-1.5">Total {instrument.code}</td>
                   {evaluators.map((e) => (
                     <td key={e.id} className="p-2 text-center">
@@ -175,7 +187,7 @@ export function ResultsPage() {
   )
 }
 
-function Info({ label, value }: { label: string; value: string }) {
+function InfoRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex gap-2">
       <dt className="shrink-0 font-semibold text-slate-600">{label}:</dt>

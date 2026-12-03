@@ -1,6 +1,8 @@
+import { Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { TeacherQuickAdd } from '../components/TeacherQuickAdd'
+import { PageHero, SectionTitle } from '../components/ui'
 import { deleteTeacher, fetchTeachers, updateTeacher } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatRut } from '../lib/rut'
@@ -24,13 +26,13 @@ export function AdminTeachersPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Docentes</h1>
-      <p className="text-sm text-slate-600">Los docentes registrados pueden ingresar con su RUT y ser asignados a comisiones evaluadoras.</p>
+      <PageHero eyebrow="Administración" title="Docentes" subtitle="Los docentes registrados ingresan con su RUT y pueden integrar comisiones evaluadoras." />
       <TeacherQuickAdd onCreated={() => void load()} />
       <ErrorBox message={error} />
-      <section className="card overflow-x-auto p-0">
+      <section className="card overflow-x-auto">
+        <SectionTitle icon={Users} eyebrow="Registro" title={`${list.length} docente(s)`} />
         <table className="w-full text-sm">
-          <thead className="bg-slate-100 text-left text-slate-600">
+          <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
             <tr><th className="px-4 py-2">RUT</th><th className="px-4 py-2">Nombre</th><th className="px-4 py-2">Administrador</th><th /></tr>
           </thead>
           <tbody>
@@ -50,7 +52,7 @@ export function AdminTeachersPage() {
                 </td>
                 <td className="px-4 py-2 text-right">
                   {t.id !== me?.id && (
-                    <button className="btn-ghost text-red-700"
+                    <button className="btn-ghost text-brand"
                       onClick={() => confirm(`¿Eliminar a ${t.full_name}?`) && void run(() => deleteTeacher(t.id))}>Eliminar</button>
                   )}
                 </td>

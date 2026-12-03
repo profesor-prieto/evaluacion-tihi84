@@ -1,8 +1,10 @@
+import { MonitorPlay, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, FileText, GraduationCap, Lock, Pencil, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ItemEvaluator } from '../components/ItemEvaluator'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { SharedTimer } from '../components/SharedTimer'
+import { IconTile, PageHero } from '../components/ui'
 import { deleteEvaluation, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
@@ -109,164 +111,200 @@ export function SessionPage() {
     }
   }
 
+  const evaluating = Boolean(me)
+  const instrumentItemsCount = instrument ? instrument.criteria.reduce((n, c) => n + c.items.length, 0) : 0
+
   return (
     <div className="space-y-5">
-      <section className="card">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-semibold">{session.project_name}</h1>
-            <p className="text-sm text-slate-600">{formatDateTime(session.presented_at)}</p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
+      <PageHero
+        eyebrow="Sesión de evaluación"
+        title={session.project_name}
+        subtitle={
+          <span className="flex flex-wrap items-center gap-2">
+            <CalendarClock className="h-4 w-4" />{formatDateTime(session.presented_at)}
             <StatusBadge status={session.status} />
-            {isGuide && <Link to={`/sessions/${session.id}/edit`} className="btn-secondary">Editar datos</Link>}
-          </div>
-        </div>
-        <dl className="mt-4 grid gap-3 text-sm md:grid-cols-2">
-          <div>
-            <dt className="label">Integrantes</dt>
-            <dd>{students.map((s) => <div key={s.id}>{s.full_name}</div>)}</dd>
-          </div>
-          <div>
-            <dt className="label">Comisión evaluadora</dt>
-            <dd>{evaluators.map((e) => <div key={e.id}>{e.teacher?.full_name} <span className="text-slate-500">· {ROLE_LABEL[e.role]}</span></div>)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      <SharedTimer
-        session={session}
-        clockOffset={clockOffset}
-        canControl={isGuide && !finished}
-        onChange={(s) => setBundle((b) => b && { ...b, session: s })}
-      />
+          </span>
+        }
+      >
+        {isGuide && <Link to={`/sessions/${session.id}/edit`} className="btn-light"><Pencil className="h-4 w-4" />Editar datos</Link>}
+      </PageHero>
 
       <ErrorBox message={actionError} />
 
-      {isGuide && (
-        <section className="card">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">Avance de la comisión</h2>
-            <div className="flex flex-wrap gap-2">
-              {finished
-                ? <button className="btn-secondary" onClick={() => void setStatus('en_curso')}>Reabrir sesión</button>
-                : <button className="btn-primary" onClick={() => void setStatus('finalizada')}>Finalizar sesión</button>}
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        {/* Columna lateral: en móvil va primero (cronómetro arriba). */}
+        <aside className="contents lg:sticky lg:top-4 lg:order-2 lg:block lg:space-y-5">
+          <div className="order-1 space-y-3 lg:order-none">
+          <SharedTimer
+            session={session}
+            clockOffset={clockOffset}
+            canControl={isGuide && !finished}
+            onChange={(s) => setBundle((b) => b && { ...b, session: s })}
+          />
+          <Link to={`/sessions/${session.id}/timer`} className="btn-secondary no-print w-full">
+            <MonitorPlay className="h-4 w-4" />Abrir visor de tiempo (pantalla completa)
+          </Link>
+          </div>
+
+          <section className="card order-3 space-y-4 lg:order-none">
+            <div>
+              <div className="mb-2 flex items-center gap-2"><IconTile icon={GraduationCap} size="sm" /><span className="eyebrow text-slate-500">Integrantes</span></div>
+              <ul className="space-y-1 text-sm">{students.map((s, i) => <li key={s.id}><span className="mr-2 text-slate-400">{i + 1}.</span>{s.full_name}</li>)}</ul>
             </div>
-          </div>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-left text-slate-500">
-                <tr><th className="py-1 pr-4">Evaluador</th>{instruments.map((i) => <th key={i.code} className="py-1 pr-4">{i.code} – {i.name}</th>)}</tr>
-              </thead>
-              <tbody>
-                {evaluators.map((ev) => (
-                  <tr key={ev.id} className="border-t border-slate-100">
-                    <td className="py-2 pr-4">{ev.teacher?.full_name}<div className="text-xs text-slate-500">{ROLE_LABEL[ev.role]}</div></td>
-                    {instruments.map((ins) => {
-                      const p = evaluatorProgress(ins, students, ev.id, evaluations)
-                      const done = ins.code === 'ES4' ? ev.completed_es4 : ev.completed_es3
-                      return (
-                        <td key={ins.code} className="py-2 pr-4">
-                          <ProgressBar done={p.done} required={p.required} />
-                          <span className="text-xs text-slate-600">{p.done}/{p.required} {done && <b className="text-green-700">· Finalizada</b>}</span>
-                        </td>
-                      )
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
-      {canSeeResults && (
-        <section className="card flex flex-wrap items-center gap-3">
-          <span className="font-semibold">Rúbricas resultantes:</span>
-          {instruments.map((i) => (
-            <Link key={i.code} to={`/sessions/${session.id}/results/${i.code}`} className="btn-secondary">{i.code} – {i.name}</Link>
-          ))}
-        </section>
-      )}
-
-      {me ? (
-        <section className="card space-y-4">
-          <div className="flex flex-wrap gap-2 border-b border-slate-200" role="tablist">
-            {instruments.map((i) => (
-              <button
-                key={i.code}
-                role="tab"
-                aria-selected={tab === i.code}
-                onClick={() => setTab(i.code)}
-                className={`-mb-px border-b-2 px-4 py-2 text-sm font-semibold ${tab === i.code ? 'border-red-700 text-red-700' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-              >
-                {i.code} · {i.name}
-                {completedFlag(i.code) && <span className="ml-1 text-green-700">✓</span>}
-              </button>
-            ))}
-          </div>
-
-          {instrument && (
-            <>
-              <div className="flex flex-wrap gap-2">
-                {students.map((s) => {
-                  const total = instrument.criteria.reduce((n, c) => n + c.items.length, 0)
-                  const done = instrument.criteria.flatMap((c) => c.items).filter((it) => myEvals.has(`${s.id}|${it.id}`)).length
+            <div className="border-t border-slate-100 pt-4">
+              <div className="mb-2 flex items-center gap-2"><IconTile icon={Users} size="sm" /><span className="eyebrow text-slate-500">Comisión evaluadora</span></div>
+              <ul className="space-y-3 text-sm">
+                {evaluators.map((ev) => {
+                  const done4 = ev.completed_es4, done3 = ev.completed_es3
                   return (
-                    <button
-                      key={s.id}
-                      onClick={() => setStudentId(s.id)}
-                      className={`rounded-full border px-3 py-1 text-sm ${studentId === s.id ? 'border-red-700 bg-red-700 text-white' : 'border-slate-300 bg-white hover:bg-slate-50'}`}
-                    >
-                      {s.full_name} <span className="opacity-75">{done}/{total}</span>
-                    </button>
+                    <li key={ev.id}>
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="leading-tight">
+                          <div className="font-medium">{ev.teacher?.full_name}</div>
+                          <div className="text-xs text-slate-500">{ROLE_LABEL[ev.role]}</div>
+                        </div>
+                        <div className="flex gap-1">
+                          <span className={`pill ${done4 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>ES4{done4 && ' ✓'}</span>
+                          <span className={`pill ${done3 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>ES3{done3 && ' ✓'}</span>
+                        </div>
+                      </div>
+                      {isGuide && (
+                        <div className="mt-1.5 grid grid-cols-2 gap-2">
+                          {instruments.map((ins) => {
+                            const p = evaluatorProgress(ins, students, ev.id, evaluations)
+                            return <ProgressBar key={ins.code} label={ins.code} done={p.done} required={p.required} />
+                          })}
+                        </div>
+                      )}
+                    </li>
                   )
                 })}
+              </ul>
+            </div>
+            {isGuide && (
+              <div className="border-t border-slate-100 pt-4">
+                {finished
+                  ? <button className="btn-secondary w-full" onClick={() => void setStatus('en_curso')}>Reabrir sesión</button>
+                  : <button className="btn-dark w-full" onClick={() => void setStatus('finalizada')}><Lock className="h-4 w-4" />Finalizar sesión</button>}
+              </div>
+            )}
+          </section>
+
+          {canSeeResults && (
+            <section className="card order-4 lg:order-none">
+              <div className="mb-1 flex items-center gap-2"><IconTile icon={FileText} size="sm" /><span className="eyebrow text-slate-500">Rúbricas resultantes</span></div>
+              {instruments.map((i) => (
+                <Link key={i.code} to={`/sessions/${session.id}/results/${i.code}`} className="link-row text-sm last:border-0">
+                  <span><b>{i.code}</b> · {i.name}</span><ChevronRight className="h-4 w-4" />
+                </Link>
+              ))}
+            </section>
+          )}
+        </aside>
+
+        <section className="card order-2 lg:order-1">
+          {evaluating && me ? (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <IconTile icon={ClipboardList} />
+                  <div>
+                    <div className="eyebrow text-slate-500">Mi evaluación</div>
+                    <h2 className="text-lg font-bold leading-tight">Rúbrica por estudiante</h2>
+                  </div>
+                </div>
+                <div className="inline-flex rounded-full bg-surface p-1" role="tablist">
+                  {instruments.map((i) => (
+                    <button
+                      key={i.code}
+                      role="tab"
+                      aria-selected={tab === i.code}
+                      title={i.name}
+                      onClick={() => setTab(i.code)}
+                      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition ${tab === i.code ? 'bg-ink text-white shadow' : 'text-slate-600 hover:text-ink'}`}
+                    >
+                      {i.code} <span className="hidden font-normal sm:inline">· {i.name.replace(' de la Implementación', '').replace(' del Proyecto', '')}</span>
+                      {completedFlag(i.code) && <CheckCircle2 className="h-4 w-4 text-emerald-400" />}
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {studentId && instrument.criteria.map((c) => (
-                <div key={c.id} className="space-y-1.5">
-                  <h3 className="pt-1 text-sm font-semibold text-slate-700" title={c.description}>Criterio {c.code} · <span className="font-normal">{shortText(c)}</span></h3>
-                  {c.items.map((it) => {
-                    const key = `${studentId}|${it.id}`
-                    return (
-                      <ItemEvaluator
-                        key={key}
-                        code={`${c.code}.${it.number}`}
-                        item={it}
-                        value={myEvals.get(key)}
-                        disabled={locked}
-                        saving={saving.has(key)}
-                        onLevel={(l) => void setLevel(it.id, l)}
-                        onComment={(txt) => void setComment(it.id, txt)}
-                      />
-                    )
-                  })}
-                </div>
-              ))}
+              {instrument && (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {students.map((s) => {
+                      const done = instrument.criteria.flatMap((c) => c.items).filter((it) => myEvals.has(`${s.id}|${it.id}`)).length
+                      const full = done === instrumentItemsCount
+                      const active = studentId === s.id
+                      return (
+                        <button
+                          key={s.id}
+                          onClick={() => setStudentId(s.id)}
+                          className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition ${
+                            active ? 'border-brand bg-brand text-white' : 'border-slate-300 bg-white hover:border-brand hover:text-brand'
+                          }`}
+                        >
+                          {s.full_name}
+                          <span className={`rounded-full px-1.5 text-[11px] font-bold ${active ? 'bg-white/20' : full ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}`}>
+                            {done}/{instrumentItemsCount}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
 
-              <FinishBar
-                code={tab}
-                done={evaluatorProgress(instrument, students, me.id, evaluations)}
-                completed={completedFlag(tab)}
-                finished={finished}
-                onToggle={(v) => void toggleCompleted(tab, v)}
-              />
-            </>
+                  {studentId && instrument.criteria.map((c) => (
+                    <div key={c.id} className="space-y-2">
+                      <h3 className="flex items-baseline gap-2 border-l-4 border-brand pl-3" title={c.description}>
+                        <span className="eyebrow text-brand">Criterio {c.code}</span>
+                        <span className="text-sm font-medium text-slate-700">{shortText(c)}</span>
+                      </h3>
+                      {c.items.map((it) => {
+                        const key = `${studentId}|${it.id}`
+                        return (
+                          <ItemEvaluator
+                            key={key}
+                            code={`${c.code}.${it.number}`}
+                            item={it}
+                            value={myEvals.get(key)}
+                            disabled={locked}
+                            saving={saving.has(key)}
+                            onLevel={(l) => void setLevel(it.id, l)}
+                            onComment={(txt) => void setComment(it.id, txt)}
+                          />
+                        )
+                      })}
+                    </div>
+                  ))}
+
+                  <FinishBar
+                    code={tab}
+                    done={evaluatorProgress(instrument, students, me.id, evaluations)}
+                    completed={completedFlag(tab)}
+                    finished={finished}
+                    onToggle={(v) => void toggleCompleted(tab, v)}
+                  />
+                </>
+              )}
+            </div>
+          ) : (
+            <div className="card-flat text-sm text-slate-600">Usted no integra la comisión evaluadora de esta sesión; solo puede administrarla.</div>
           )}
         </section>
-      ) : (
-        <p className="card text-sm text-slate-600">Usted no integra la comisión evaluadora de esta sesión; solo puede administrarla.</p>
-      )}
+      </div>
     </div>
   )
 }
 
-function ProgressBar({ done, required }: { done: number; required: number }) {
+function ProgressBar({ label, done, required }: { label: string; done: number; required: number }) {
   const pct = required ? Math.round((done / required) * 100) : 0
   return (
-    <div className="mb-1 h-1.5 w-40 overflow-hidden rounded bg-slate-200">
-      <div className={`h-full ${pct === 100 ? 'bg-green-600' : 'bg-amber-500'}`} style={{ width: `${pct}%` }} />
+    <div>
+      <div className="flex justify-between text-[11px] text-slate-500"><span>{label}</span><span>{done}/{required}</span></div>
+      <div className="h-1.5 overflow-hidden rounded-full bg-slate-200">
+        <div className={`h-full rounded-full transition-all ${pct === 100 ? 'bg-emerald-500' : 'bg-brand'}`} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   )
 }
@@ -280,17 +318,17 @@ function FinishBar(props: {
 }) {
   const { code, done, completed, finished, onToggle } = props
   const complete = done.done >= done.required
-  if (finished) return <p className="text-sm text-slate-600">La sesión está finalizada; las evaluaciones están cerradas.</p>
+  if (finished) return <p className="card-flat flex items-center gap-2 text-sm text-slate-600"><Lock className="h-4 w-4" />La sesión está finalizada; las evaluaciones están cerradas.</p>
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-100 p-3">
-      <span className="text-sm">
-        {code}: {done.done} de {done.required} valoraciones (todos los integrantes)
-        {!complete && !completed && <span className="text-amber-700"> · faltan {done.required - done.done}</span>}
-      </span>
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-[15px] bg-surface p-4">
+      <div className="text-sm">
+        <b>{code}:</b> {done.done} de {done.required} valoraciones <span className="text-slate-500">(todos los integrantes)</span>
+        {!complete && !completed && <span className="ml-1 font-medium text-brand">· faltan {done.required - done.done}</span>}
+      </div>
       {completed ? (
-        <button className="btn-secondary" onClick={() => onToggle(false)}>Reabrir mi {code} para editar</button>
+        <button className="btn-secondary" onClick={() => onToggle(false)}>Reabrir mi {code}</button>
       ) : (
-        <button className="btn-primary" disabled={!complete} onClick={() => onToggle(true)}>Finalizar mi evaluación {code}</button>
+        <button className="btn-primary" disabled={!complete} onClick={() => onToggle(true)}><CheckCircle2 className="h-4 w-4" />Finalizar mi {code}</button>
       )}
     </div>
   )

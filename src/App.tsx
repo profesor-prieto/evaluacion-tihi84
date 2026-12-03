@@ -9,6 +9,7 @@ import { LoginPage } from './pages/LoginPage'
 import { ResultsPage } from './pages/ResultsPage'
 import { SessionFormPage } from './pages/SessionFormPage'
 import { SessionPage } from './pages/SessionPage'
+import { TimerViewerPage } from './pages/TimerViewerPage'
 
 function Guard({ children, admin = false }: { children: ReactNode; admin?: boolean }) {
   const { teacher } = useAuth()
@@ -20,6 +21,16 @@ function AppRoutes() {
   const { teacher, loading } = useAuth()
   if (loading) return <Layout><Spinner /></Layout>
   if (!teacher) return <Layout><LoginPage /></Layout>
+  return (
+    <Routes>
+      {/* Visor de tiempo: pantalla completa, sin encabezado ni pie. */}
+      <Route path="/sessions/:id/timer" element={<TimerViewerPage />} />
+      <Route path="*" element={<AppShell />} />
+    </Routes>
+  )
+}
+
+function AppShell() {
   return (
     <Layout>
       <Routes>

@@ -3,9 +3,9 @@ import { formatPoints } from '../lib/format'
 import { LEVELS, LEVEL_LABEL, shortText, type Evaluation, type Level, type RubricItem } from '../types'
 
 const LEVEL_STYLE: Record<Level, string> = {
-  excelente: 'border-green-600 bg-green-600 text-white',
-  bueno: 'border-amber-500 bg-amber-500 text-white',
-  insatisfactorio: 'border-red-600 bg-red-600 text-white',
+  excelente: 'border-emerald-600 bg-emerald-600 text-white shadow-sm',
+  bueno: 'border-amber-500 bg-amber-500 text-white shadow-sm',
+  insatisfactorio: 'border-brand bg-brand text-white shadow-sm',
 }
 
 interface Props {
@@ -28,14 +28,14 @@ export function ItemEvaluator({ code, item, value, disabled, saving, onLevel, on
   const hasFull = short !== item.description
 
   return (
-    <div className={`rounded-md border px-3 py-2 ${value ? 'border-slate-200 bg-white' : 'border-amber-200 bg-amber-50/40'}`}>
+    <div className={`rounded-xl border px-3.5 py-2.5 transition ${value ? 'border-slate-200 bg-white' : 'border-dashed border-slate-300 bg-surface/60'}`}>
       <div className="flex flex-col gap-2 md:flex-row md:items-center">
         <div className="flex min-w-0 flex-1 items-start gap-2">
-          <span className="mt-0.5 shrink-0 rounded bg-slate-200 px-1.5 py-0.5 font-mono text-[11px] font-semibold">{code}</span>
+          <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] font-bold ${value ? 'bg-ink text-white' : 'bg-slate-200 text-slate-600'}`}>{code}</span>
           <div className="min-w-0 text-sm">
             <span title={item.description}>{short}</span>
             {hasFull && (
-              <button type="button" className="ml-1 text-xs text-slate-400 hover:text-red-700" onClick={() => setShowFull((v) => !v)}>
+              <button type="button" className="ml-1 text-xs text-slate-400 hover:text-brand" onClick={() => setShowFull((v) => !v)}>
                 {showFull ? '▴' : 'ⓘ'}
               </button>
             )}
@@ -54,8 +54,8 @@ export function ItemEvaluator({ code, item, value, disabled, saving, onLevel, on
                 disabled={disabled}
                 title={`${LEVEL_LABEL[l]}: ${formatPoints(item.points[l])} pts`}
                 onClick={() => onLevel(active ? null : l)}
-                className={`rounded border px-1 py-1.5 text-xs font-medium leading-tight transition disabled:cursor-not-allowed disabled:opacity-60 ${
-                  active ? LEVEL_STYLE[l] : 'border-slate-300 bg-white hover:bg-slate-50'
+                className={`rounded-full border px-1 py-1.5 text-xs font-bold leading-tight transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                  active ? LEVEL_STYLE[l] : 'border-slate-300 bg-white text-slate-700 hover:border-ink'
                 }`}
               >
                 {LEVEL_LABEL[l]}
@@ -68,7 +68,7 @@ export function ItemEvaluator({ code, item, value, disabled, saving, onLevel, on
       {(value?.comment || (value && !disabled) || saving) && (
         <div className="mt-1 flex items-center justify-between gap-2 text-xs">
           {value && !disabled ? (
-            <button type="button" className="text-slate-500 hover:text-red-700" onClick={() => setShowComment((v) => !v)}>
+            <button type="button" className="text-slate-500 hover:text-brand" onClick={() => setShowComment((v) => !v)}>
               {showComment ? 'Ocultar observación' : value.comment ? `Obs.: ${value.comment}` : '+ Observación'}
             </button>
           ) : (

@@ -1,12 +1,29 @@
+import { CalendarClock, ChevronRight, FolderKanban, MonitorPlay, Plus, Sparkles } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { PageHero, SectionTitle } from '../components/ui'
 import { fetchSessions } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { formatDateTime, formatDateTimeShort } from '../lib/format'
+import { formatDateTime } from '../lib/format'
 import { sortByProximity } from '../lib/suggest'
 import { errorMessage } from '../lib/supabase'
 import { STATUS_LABEL, type Session } from '../types'
+
+const dayFmt = new Intl.DateTimeFormat('es-CL', { day: '2-digit' })
+const monFmt = new Intl.DateTimeFormat('es-CL', { month: 'short' })
+const timeFmt = new Intl.DateTimeFormat('es-CL', { hour: '2-digit', minute: '2-digit' })
+
+function DateBlock({ iso, highlight = false }: { iso: string; highlight?: boolean }) {
+  const d = new Date(iso)
+  return (
+    <div className={`flex w-16 shrink-0 flex-col items-center rounded-xl py-2 ${highlight ? 'bg-white/15 text-white' : 'bg-brand-soft text-brand'}`}>
+      <span className="text-2xl font-bold leading-none">{dayFmt.format(d)}</span>
+      <span className="text-[11px] font-bold uppercase">{monFmt.format(d).replace('.', '')}</span>
+      <span className={`mt-0.5 text-[11px] ${highlight ? 'text-white/80' : 'text-slate-500'}`}>{timeFmt.format(d)}</span>
+    </div>
+  )
+}
 
 export function HomePage() {
   const { teacher } = useAuth()
@@ -19,61 +36,74 @@ export function HomePage() {
   }, [])
 
   const { sorted, suggested } = useMemo(() => sortByProximity(sessions ?? [], Date.now()), [sessions])
+  const firstName = teacher?.full_name.split(' ')[0]
 
   if (!sessions && !error) return <Spinner />
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Proyectos a evaluar</h1>
-          <p className="text-sm text-slate-600">Hola, {teacher?.full_name}. Seleccione el proyecto que va a evaluar.</p>
-        </div>
-        <Link to="/sessions/new" className="btn-primary">+ Nueva sesión de evaluación</Link>
-      </div>
+      <PageHero
+        eyebrow="Comisión evaluadora"
+        title={`Hola, ${firstName}`}
+        subtitle="Seleccione el proyecto de título que va a evaluar."
+      >
+        {suggested && (
+          <Link to={`/sessions/${suggested.id}/timer`} className="btn-light" title="Mostrar el tiempo de presentación en pantalla completa">
+            <MonitorPlay className="h-4 w-4" />Visor de tiempo
+          </Link>
+        )}
+        <Link to="/sessions/new" className="btn-dark"><Plus className="h-4 w-4" />Nueva sesión</Link>
+      </PageHero>
       <ErrorBox message={error} />
 
       {suggested && (
-        <section className="card border-red-200 ring-2 ring-red-700/20">
-          <div className="text-xs font-semibold uppercase tracking-wide text-red-700">Sugerido según fecha y hora actual</div>
-          <h2 className="mt-1 text-xl font-semibold">{suggested.project_name}</h2>
-          <p className="text-sm text-slate-600">{formatDateTime(suggested.presented_at)} · {STATUS_LABEL[suggested.status]}</p>
-          <button className="btn-primary mt-4" onClick={() => navigate(`/sessions/${suggested.id}`)}>Ir a evaluar</button>
+        <section className="card flex flex-wrap items-center gap-5 border-l-4 border-brand">
+          <DateBlock iso={suggested.presented_at} />
+          <div className="min-w-0 flex-1">
+            <div className="eyebrow flex items-center gap-1.5 text-brand"><Sparkles className="h-3.5 w-3.5" />Sugerido según fecha y hora actual</div>
+            <h2 className="mt-1 text-xl font-bold leading-snug">{suggested.project_name}</h2>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
+              <CalendarClock className="h-4 w-4" />{formatDateTime(suggested.presented_at)}
+              <StatusBadge status={suggested.status} />
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link to={`/sessions/${suggested.id}/timer`} className="btn-secondary"><MonitorPlay className="h-4 w-4" />Visor de tiempo</Link>
+            <button className="btn-primary" onClick={() => navigate(`/sessions/${suggested.id}`)}>
+              Ir a evaluar <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </section>
       )}
 
-      <section className="card overflow-x-auto p-0">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-100 text-left text-slate-600">
-            <tr>
-              <th className="px-4 py-2">Proyecto</th>
-              <th className="px-4 py-2">Fecha y hora</th>
-              <th className="px-4 py-2">Estado</th>
-              <th className="px-4 py-2" />
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.length === 0 && (
-              <tr><td colSpan={4} className="px-4 py-6 text-center text-slate-500">No integra ninguna comisión todavía.</td></tr>
-            )}
+      <section className="card">
+        <SectionTitle icon={FolderKanban} eyebrow="Mis comisiones" title="Sesiones de evaluación" />
+        {sorted.length === 0 ? (
+          <p className="card-flat text-center text-sm text-slate-500">Aún no integra ninguna comisión. Cree una nueva sesión para comenzar.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
             {sorted.map((s) => (
-              <tr key={s.id} className="border-t border-slate-100">
-                <td className="px-4 py-2 font-medium">{s.project_name}</td>
-                <td className="px-4 py-2">{formatDateTimeShort(s.presented_at)}</td>
-                <td className="px-4 py-2"><StatusBadge status={s.status} /></td>
-                <td className="px-4 py-2 text-right whitespace-nowrap">
-                  <Link className="text-red-700 hover:underline" to={`/sessions/${s.id}`}>Abrir</Link>
-                </td>
-              </tr>
+              <li key={s.id} className="flex items-center gap-2">
+                <Link to={`/sessions/${s.id}`} className="group flex min-w-0 flex-1 items-center gap-4 py-3">
+                  <DateBlock iso={s.presented_at} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium leading-snug group-hover:text-brand">{s.project_name}</div>
+                    <div className="mt-1"><StatusBadge status={s.status} /></div>
+                  </div>
+                  <ChevronRight className="h-5 w-5 text-slate-400 group-hover:text-brand" />
+                </Link>
+                <Link to={`/sessions/${s.id}/timer`} className="btn-ghost" title="Visor de tiempo"><MonitorPlay className="h-5 w-5" /></Link>
+              </li>
             ))}
-          </tbody>
-        </table>
+          </ul>
+        )}
       </section>
     </div>
   )
 }
 
 export function StatusBadge({ status }: { status: Session['status'] }) {
-  const cls = status === 'en_curso' ? 'bg-amber-100 text-amber-800' : status === 'finalizada' ? 'bg-green-100 text-green-800' : 'bg-slate-100 text-slate-700'
-  return <span className={`rounded px-2 py-0.5 text-xs font-medium ${cls}`}>{STATUS_LABEL[status]}</span>
+  const cls =
+    status === 'en_curso' ? 'bg-amber-100 text-amber-800' : status === 'finalizada' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
+  return <span className={`pill ${cls}`}>{STATUS_LABEL[status]}</span>
 }

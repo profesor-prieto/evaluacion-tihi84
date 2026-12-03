@@ -1,5 +1,7 @@
+import { ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { PageHero, SectionTitle } from '../components/ui'
 import { fetchInstruments, updateLevelPoints } from '../lib/api'
 import { formatPoints } from '../lib/format'
 import { maxPoints } from '../lib/scoring'
@@ -33,17 +35,14 @@ export function AdminRubricsPage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-semibold">Puntajes por nivel de valoración</h1>
-      <p className="text-sm text-slate-600">
-        Los cambios afectan el cálculo de todas las rúbricas resultantes (también de sesiones ya evaluadas).
-      </p>
+      <PageHero eyebrow="Administración" title="Puntajes por nivel" subtitle="Los cambios afectan el cálculo de todas las rúbricas resultantes, también de sesiones ya evaluadas." />
       <ErrorBox message={error} />
       {instruments.map((ins) => {
         const items = ins.criteria.flatMap((c) => c.items.map((i) => ({ c, i })))
         const max = items.reduce((n, x) => n + maxPoints(x.i), 0)
         return (
           <section key={ins.code} className="card overflow-x-auto">
-            <h2 className="font-semibold">{ins.code} – {ins.name} <span className="font-normal text-slate-500">· puntaje máximo {formatPoints(max)}</span></h2>
+            <SectionTitle icon={ListChecks} eyebrow={`Puntaje máximo ${formatPoints(max)}`} title={`${ins.code} – ${ins.name}`} />
             <table className="mt-3 w-full text-sm">
               <thead className="text-left text-slate-500">
                 <tr><th className="py-1">Indicador</th>{LEVELS.map((l) => <th key={l} className="w-28 py-1 text-center">{LEVEL_LABEL[l]}</th>)}</tr>

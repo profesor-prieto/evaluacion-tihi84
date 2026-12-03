@@ -1,7 +1,9 @@
+import { FileText, GraduationCap, Plus, Save, Trash2, Users } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { TeacherQuickAdd } from '../components/TeacherQuickAdd'
+import { PageHero, SectionTitle } from '../components/ui'
 import { deleteSession, fetchSessionBundle, fetchTeachers, saveSession, type SessionDraft } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { toLocalInput } from '../lib/format'
@@ -83,9 +85,15 @@ export function SessionFormPage() {
 
   return (
     <form onSubmit={(e) => void onSubmit(e)} className="space-y-6">
-      <h1 className="text-2xl font-semibold">{id ? 'Editar sesión de evaluación' : 'Nueva sesión de evaluación'}</h1>
+      <PageHero
+        eyebrow="Sesión de evaluación"
+        title={id ? 'Editar sesión' : 'Nueva sesión'}
+        subtitle="Datos del proyecto, integrantes del equipo y comisión evaluadora."
+      />
 
-      <section className="card grid gap-4 md:grid-cols-[1fr_16rem]">
+      <section className="card">
+        <SectionTitle icon={FileText} eyebrow="Paso 1" title="Datos del proyecto" />
+        <div className="grid gap-4 md:grid-cols-[1fr_16rem]">
         <label>
           <span className="label">Nombre del Proyecto de Título</span>
           <input className="input" value={draft.project_name} onChange={(e) => set({ project_name: e.target.value })} required />
@@ -94,13 +102,16 @@ export function SessionFormPage() {
           <span className="label">Fecha y hora de exposición</span>
           <input type="datetime-local" className="input" value={draft.presented_at} onChange={(e) => set({ presented_at: e.target.value })} required />
         </label>
+        </div>
       </section>
 
       <section className="card space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Integrantes del equipo</h2>
-          <button type="button" className="btn-secondary" onClick={() => set({ students: [...draft.students, { full_name: '' }] })}>+ Agregar integrante</button>
-        </div>
+        <SectionTitle
+          icon={GraduationCap}
+          eyebrow="Paso 2"
+          title="Integrantes del equipo"
+          action={<button type="button" className="btn-secondary" onClick={() => set({ students: [...draft.students, { full_name: '' }] })}><Plus className="h-4 w-4" />Agregar integrante</button>}
+        />
         {draft.students.map((s, i) => (
           <div key={s.id ?? `n${i}`} className="flex gap-2">
             <span className="w-6 pt-2 text-right text-sm text-slate-500">{i + 1}.</span>
@@ -124,10 +135,12 @@ export function SessionFormPage() {
       </section>
 
       <section className="card space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Comisión evaluadora</h2>
-          <button type="button" className="btn-secondary" onClick={() => set({ evaluators: [...draft.evaluators, { teacher_id: '', role: 'acompanante' }] })}>+ Agregar evaluador</button>
-        </div>
+        <SectionTitle
+          icon={Users}
+          eyebrow="Paso 3"
+          title="Comisión evaluadora"
+          action={<button type="button" className="btn-secondary" onClick={() => set({ evaluators: [...draft.evaluators, { teacher_id: '', role: 'acompanante' }] })}><Plus className="h-4 w-4" />Agregar evaluador</button>}
+        />
         {draft.evaluators.map((ev, i) => (
           <div key={ev.id ?? `n${i}`} className="flex flex-wrap gap-2">
             <select
@@ -158,10 +171,10 @@ export function SessionFormPage() {
       <ErrorBox message={error} />
       <div className="flex flex-wrap justify-between gap-2">
         <div className="flex gap-2">
-          <button type="submit" className="btn-primary" disabled={busy}>{busy ? 'Guardando…' : 'Guardar sesión'}</button>
+          <button type="submit" className="btn-primary" disabled={busy}><Save className="h-4 w-4" />{busy ? 'Guardando…' : 'Guardar sesión'}</button>
           <button type="button" className="btn-secondary" onClick={() => navigate(-1)}>Cancelar</button>
         </div>
-        {id && <button type="button" className="btn-danger" onClick={() => void onDelete()}>Eliminar sesión</button>}
+        {id && <button type="button" className="btn-danger" onClick={() => void onDelete()}><Trash2 className="h-4 w-4" />Eliminar sesión</button>}
       </div>
     </form>
   )
