@@ -20,8 +20,9 @@ cercano al promedio de la comisión (si equidista de dos niveles, el inferior), 
   Director de Carrera, acompañantes; 1 o más). El Director de Carrera se define solo en la comisión.
 - **Cronómetro compartido**: el Docente Guía inicia/pausa/reinicia; toda la comisión ve el tiempo en tiempo real
   (defensa ≤ 12 min, demostración ≤ 8 min, referencia 20 min).
-- **Visor de tiempo** a pantalla completa (desde el inicio o la sesión) para proyectar al grupo el tiempo de
-  presentación; mantiene la pantalla encendida.
+- **Visor de tiempo público** a pantalla completa, sin ingreso: `#/visor` muestra la presentación en curso y
+  `#/sessions/<id>/timer` una sesión específica. Mantiene la pantalla encendida. Solo expone nombre del
+  proyecto, estado y tiempo (función `public_timer`).
 - **Evaluación** en pestañas separadas ES4 | ES3, por estudiante, en filas compactas (texto breve de cada indicador;
   el texto oficial completo se ve con ⓘ), con observaciones opcionales y guardado automático.
 - **Avance de la comisión** en tiempo real para el Docente Guía.

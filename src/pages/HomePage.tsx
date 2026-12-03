@@ -47,11 +47,9 @@ export function HomePage() {
         title={`Hola, ${firstName}`}
         subtitle="Seleccione el proyecto de título que va a evaluar."
       >
-        {suggested && (
-          <Link to={`/sessions/${suggested.id}/timer`} className="btn-light" title="Mostrar el tiempo de presentación en pantalla completa">
-            <MonitorPlay className="h-4 w-4" />Visor de tiempo
-          </Link>
-        )}
+        <Link to="/visor" className="btn-light" title="Cronómetro de la presentación en curso, a pantalla completa (público)">
+          <MonitorPlay className="h-4 w-4" />Visor de tiempo
+        </Link>
         <Link to="/sessions/new" className="btn-dark"><Plus className="h-4 w-4" />Nueva sesión</Link>
       </PageHero>
       <ErrorBox message={error} />

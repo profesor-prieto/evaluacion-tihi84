@@ -1,4 +1,5 @@
-import { ClipboardCheck, IdCard, Timer, Users } from 'lucide-react'
+import { ChevronRight, ClipboardCheck, IdCard, MonitorPlay, Timer, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { ErrorBox } from '../components/Layout'
 import { useAuth } from '../lib/auth'
@@ -78,6 +79,10 @@ export function LoginPage() {
           </button>
           <p className="text-xs text-slate-500">Solo docentes registrados por la coordinación pueden ingresar.</p>
         </form>
+        <Link to="/visor" className="link-row mt-6 border-t border-b-0 pt-4 text-sm">
+          <span className="flex items-center gap-2"><MonitorPlay className="h-4 w-4 text-brand" />Ver cronómetro de la presentación en curso</span>
+          <ChevronRight className="h-4 w-4" />
+        </Link>
       </div>
     </div>
   )

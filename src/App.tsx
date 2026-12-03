@@ -18,19 +18,20 @@ function Guard({ children, admin = false }: { children: ReactNode; admin?: boole
 }
 
 function AppRoutes() {
-  const { teacher, loading } = useAuth()
-  if (loading) return <Layout><Spinner /></Layout>
-  if (!teacher) return <Layout><LoginPage /></Layout>
   return (
     <Routes>
-      {/* Visor de tiempo: pantalla completa, sin encabezado ni pie. */}
+      {/* Visor de tiempo: público (sin RUT), pantalla completa, sin encabezado ni pie. */}
+      <Route path="/visor" element={<TimerViewerPage />} />
       <Route path="/sessions/:id/timer" element={<TimerViewerPage />} />
-      <Route path="*" element={<AppShell />} />
+      <Route path="*" element={<AuthGate />} />
     </Routes>
   )
 }
 
-function AppShell() {
+function AuthGate() {
+  const { teacher, loading } = useAuth()
+  if (loading) return <Layout><Spinner /></Layout>
+  if (!teacher) return <Layout><LoginPage /></Layout>
   return (
     <Layout>
       <Routes>

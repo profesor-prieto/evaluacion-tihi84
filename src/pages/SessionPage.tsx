@@ -1,4 +1,4 @@
-import { MonitorPlay, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, FileText, GraduationCap, Lock, Pencil, Users } from 'lucide-react'
+import { Check, Link2, MonitorPlay, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, FileText, GraduationCap, Lock, Pencil, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ItemEvaluator } from '../components/ItemEvaluator'
@@ -141,9 +141,12 @@ export function SessionPage() {
             canControl={isGuide && !finished}
             onChange={(s) => setBundle((b) => b && { ...b, session: s })}
           />
-          <Link to={`/sessions/${session.id}/timer`} className="btn-secondary no-print w-full">
-            <MonitorPlay className="h-4 w-4" />Abrir visor de tiempo (pantalla completa)
-          </Link>
+          <div className="no-print flex gap-2">
+            <Link to={`/sessions/${session.id}/timer`} className="btn-secondary flex-1">
+              <MonitorPlay className="h-4 w-4" />Abrir visor de tiempo
+            </Link>
+            <CopyLinkButton path={`/sessions/${session.id}/timer`} />
+          </div>
           </div>
 
           <section className="card order-3 space-y-4 lg:order-none">
@@ -331,5 +334,27 @@ function FinishBar(props: {
         <button className="btn-primary" disabled={!complete} onClick={() => onToggle(true)}><CheckCircle2 className="h-4 w-4" />Finalizar mi {code}</button>
       )}
     </div>
+  )
+}
+
+/** Copia el enlace público del visor (no requiere ingreso) para compartirlo con el grupo. */
+function CopyLinkButton({ path }: { path: string }) {
+  const [copied, setCopied] = useState(false)
+  const url = `${window.location.origin}${window.location.pathname}#${path}`
+  return (
+    <button
+      type="button"
+      className="btn-secondary px-3.5"
+      title={`Copiar enlace público del visor: ${url}`}
+      onClick={() => {
+        void navigator.clipboard?.writeText(url).then(() => {
+          setCopied(true)
+          setTimeout(() => setCopied(false), 2000)
+        })
+      }}
+    >
+      {copied ? <Check className="h-4 w-4 text-emerald-600" /> : <Link2 className="h-4 w-4" />}
+      <span className="sr-only">Copiar enlace público</span>
+    </button>
   )
 }

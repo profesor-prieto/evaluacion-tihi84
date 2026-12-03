@@ -182,3 +182,27 @@ export async function saveSession(draft: SessionDraft, createdBy: string, id?: s
 export async function deleteSession(id: string) {
   check(await supabase.from('sessions').delete().eq('id', id))
 }
+
+export interface PublicTimer {
+  id: string
+  project_name: string
+  status: Session['status']
+  timer_running: boolean
+  timer_started_at: string | null
+  timer_accumulated_ms: number
+}
+
+/**
+ * Estado público del cronómetro (no requiere ingreso).
+ * Sin `sessionId` devuelve la presentación activa. También estima el desfase del reloj local.
+ */
+export async function fetchPublicTimer(sessionId?: string): Promise<{ timer: PublicTimer | null; offset: number }> {
+  const t0 = Date.now()
+  const { data, error } = await supabase.rpc('public_timer', { p_session: sessionId ?? null })
+  const t1 = Date.now()
+  if (error) throw error
+  const row = (data as (PublicTimer & { server_now: string })[] | null)?.[0]
+  if (!row) return { timer: null, offset: 0 }
+  const { server_now, ...timer } = row
+  return { timer: { ...timer, timer_accumulated_ms: Number(timer.timer_accumulated_ms) }, offset: Date.parse(server_now) - (t0 + t1) / 2 }
+}
