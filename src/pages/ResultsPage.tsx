@@ -3,10 +3,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { IconTile } from '../components/ui'
-import { fetchInstruments } from '../lib/api'
+import { fetchGradeConfig, fetchInstruments } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { directorNames } from '../lib/director'
 import { formatDateTime, formatPoints } from '../lib/format'
+import { formatGrade, scoreToGrade, type GradeScale } from '../lib/grades'
 import { buildInstrumentResults } from '../lib/scoring'
 import { errorMessage } from '../lib/supabase'
 import { useSessionLive } from '../lib/useSessionLive'
@@ -25,9 +26,13 @@ export function ResultsPage() {
   const { bundle, evaluations, error } = useSessionLive(id)
   const [instruments, setInstruments] = useState<Instrument[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
+  const [scale, setScale] = useState<GradeScale | null>(null)
 
   useEffect(() => {
     fetchInstruments().then(setInstruments).catch((e) => setLoadError(errorMessage(e)))
+    fetchGradeConfig()
+      .then(({ settings: s }) => setScale({ exigencia: s.exigencia, min: s.min_grade, pass: s.pass_grade, max: s.max_grade }))
+      .catch(() => setScale(null))
   }, [])
 
   const instrument = instruments.find((i) => i.code === code)
@@ -45,6 +50,7 @@ export function ResultsPage() {
   const companions = evaluators.filter((e) => e.role === 'acompanante')
   const other = instruments.find((i) => i.code !== instrument.code)
   const isGuide = teacher && (teacher.is_admin || session.created_by === teacher.id || guide?.teacher_id === teacher.id)
+  const allDone = evaluators.length > 0 && evaluators.every((e) => (instrument.code === 'ES4' ? e.completed_es4 : e.completed_es3))
   const evalName = (eid: string) => evaluators.find((e) => e.id === eid)?.teacher?.full_name ?? '—'
 
   return (
@@ -80,7 +86,8 @@ export function ResultsPage() {
           <InfoRow label="Docente(s) acompañante(s)" value={companions.map((e) => e.teacher?.full_name).join(', ') || '—'} />
         </dl>
         <p className="mt-2 text-xs text-slate-500">
-          Puntos: los del nivel más cercano al promedio de la comisión (si equidista de dos niveles, el inferior). Sin conversión a nota.
+          Puntos: los del nivel más cercano al promedio de la comisión (si equidista de dos niveles, el inferior).
+          {isGuide && scale && <> Nota: escala al {scale.exigencia}% ({formatGrade(scale.pass)} con el {scale.exigencia}% del puntaje), con 1 decimal.</>}
         </p>
         </div>
       </section>
@@ -101,6 +108,18 @@ export function ResultsPage() {
                 <span className="text-brand">{formatPoints(r.total)}</span><span className="text-base font-medium text-slate-400"> / {formatPoints(r.maxTotal)}</span>
               </div>
               {r.answered < r.itemsCount && <div className="text-xs text-amber-700">{r.itemsCount - r.answered} indicador(es) sin valorar</div>}
+              {isGuide && scale && r.answered === r.itemsCount && (() => {
+                const g = scoreToGrade(r.total, r.maxTotal, scale)
+                return (
+                  <div className="mt-1 text-sm font-semibold">
+                    Nota {instrument.code}:{' '}
+                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-base ${g < scale.pass ? 'bg-brand-soft text-brand' : 'bg-ink text-white'}`}>{formatGrade(g)}</span>
+                    {(session.status !== 'finalizada' || !allDone) && (
+                      <span className="ml-1 text-xs font-normal text-amber-700" title="La sesión no está finalizada o falta que algún evaluador termine">preliminar</span>
+                    )}
+                  </div>
+                )
+              })()}
             </div>
           </div>
           <div className="mt-3 overflow-x-auto">

@@ -62,3 +62,12 @@ describe('parseGrade / formatGrade', () => {
     expect(formatGrade(null)).toBe('—')
   })
 })
+
+describe('scoreToGrade · casos de la prueba del 04/12 (máx. 60 pts, exigencia 60 %)', () => {
+  it.each([
+    [60, 7.0], [55, 6.4], [54, 6.3], [52, 6.0], [48, 5.5], [40, 4.5], [38, 4.3],
+    [36, 4.0], [35, 3.9], [31, 3.6], [4, 1.3], [0, 1.0],
+  ])('%i pts → %f', (pts, nota) => {
+    expect(scoreToGrade(pts, 60)).toBe(nota)
+  })
+})
