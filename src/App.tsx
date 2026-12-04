@@ -4,6 +4,7 @@ import { Layout, Spinner } from './components/Layout'
 import { AuthProvider, useAuth } from './lib/auth'
 import { AdminRubricsPage } from './pages/AdminRubricsPage'
 import { AdminTeachersPage } from './pages/AdminTeachersPage'
+import { GradesPage } from './pages/GradesPage'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
 import { ResultsPage } from './pages/ResultsPage'
@@ -40,6 +41,7 @@ function AuthGate() {
         <Route path="/sessions/:id" element={<SessionPage />} />
         <Route path="/sessions/:id/edit" element={<SessionFormPage />} />
         <Route path="/sessions/:id/results/:code" element={<ResultsPage />} />
+        <Route path="/grades" element={<GradesPage />} />
         <Route path="/admin/teachers" element={<Guard admin><AdminTeachersPage /></Guard>} />
         <Route path="/admin/rubrics" element={<Guard admin><AdminRubricsPage /></Guard>} />
         <Route path="*" element={<Navigate to="/" replace />} />

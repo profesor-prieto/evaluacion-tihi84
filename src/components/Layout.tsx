@@ -1,6 +1,7 @@
-import { LogOut, Settings2, Users } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { GraduationCap, LogOut, Settings2, Users } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, NavLink } from 'react-router-dom'
+import { isGuideSomewhere } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatRut } from '../lib/rut'
 
@@ -23,6 +24,12 @@ const navCls = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout({ children }: { children: ReactNode }) {
   const { teacher, logout } = useAuth()
+  const [isGuide, setIsGuide] = useState(false)
+  useEffect(() => {
+    if (!teacher) return setIsGuide(false)
+    if (teacher.is_admin) return setIsGuide(true)
+    isGuideSomewhere(teacher.id).then(setIsGuide).catch(() => setIsGuide(false))
+  }, [teacher])
   return (
     <div className="flex min-h-screen flex-col">
       <header className="no-print bg-ink">
@@ -32,6 +39,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
               <nav className="flex items-center gap-5">
                 <NavLink to="/" end className={navCls}>Proyectos</NavLink>
+                {isGuide && <NavLink to="/grades" className={navCls}><GraduationCap className="h-4 w-4" />Notas</NavLink>}
                 {teacher.is_admin && (
                   <>
                     <NavLink to="/admin/teachers" className={navCls}><Users className="h-4 w-4" />Docentes</NavLink>
@@ -56,12 +64,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <footer className="no-print bg-ink text-white/60">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs">
           <span>Proyecto de Título (TIHI84) · Unidad 3: Defensa del Proyecto</span>
-          <span>
-            Área Tecnología, Información y Ciberseguridad ·{' '}
-            <a href="https://www.flaticon.es/iconos-gratuitos/titulo" target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:text-white hover:underline" title="Título iconos">
-              Título iconos creados por Magnific - Flaticon
-            </a>
-          </span>
+          <span>Área Tecnología, Información y Ciberseguridad</span>
         </div>
       </footer>
     </div>

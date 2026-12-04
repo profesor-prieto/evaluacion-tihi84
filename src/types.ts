@@ -78,6 +78,36 @@ export interface Student {
   session_id: string
   full_name: string
   sort: number
+  course_student_id?: string | null
+}
+
+/** Estudiante del curso (independiente de las sesiones). */
+export interface CourseStudent {
+  id: string
+  rut: string
+  full_name: string
+}
+
+export interface StudentGrade {
+  course_student_id: string
+  es1: number | null
+  es2: number | null
+}
+
+export type GradeCode = 'ES1' | 'ES2' | 'ES3' | 'ES4'
+
+export interface GradeComponent {
+  code: GradeCode
+  name: string
+  weight: number
+  sort: number
+}
+
+export interface GradeSettings {
+  exigencia: number
+  min_grade: number
+  pass_grade: number
+  max_grade: number
 }
 
 export interface SessionEvaluator {

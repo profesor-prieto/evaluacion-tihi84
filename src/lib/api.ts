@@ -1,6 +1,6 @@
 import type {
-  Evaluation, Instrument, InstrumentCode, Level, RubricCriterion, RubricItem,
-  Session, SessionEvaluator, Student, Teacher,
+  CourseStudent, Evaluation, GradeCode, GradeComponent, GradeSettings, Instrument, InstrumentCode, Level,
+  RubricCriterion, RubricItem, Session, SessionEvaluator, Student, StudentGrade, Teacher,
 } from '../types'
 import { supabase } from './supabase'
 
@@ -132,7 +132,7 @@ export async function fetchClockOffset(): Promise<number> {
 export interface SessionDraft {
   project_name: string
   presented_at: string
-  students: { id?: string; full_name: string }[]
+  students: { id?: string; full_name: string; course_student_id?: string | null }[]
   evaluators: { id?: string; teacher_id: string; role: SessionEvaluator['role'] }[]
 }
 
@@ -156,7 +156,13 @@ export async function saveSession(draft: SessionDraft, createdBy: string, id?: s
   const removeStudents = current.filter((s) => !keepStudents.has(s.id)).map((s) => s.id)
   if (removeStudents.length) check(await supabase.from('students').delete().in('id', removeStudents))
   const studentRows = draft.students
-    .map((s, i) => ({ ...(s.id ? { id: s.id } : {}), session_id: sessionId, full_name: s.full_name.trim(), sort: i + 1 }))
+    .map((s, i) => ({
+      ...(s.id ? { id: s.id } : {}),
+      session_id: sessionId,
+      full_name: s.full_name.trim(),
+      course_student_id: s.course_student_id ?? null,
+      sort: i + 1,
+    }))
     .filter((s) => s.full_name)
   const existingS = studentRows.filter((s) => 'id' in s)
   const newS = studentRows.filter((s) => !('id' in s))
@@ -205,4 +211,89 @@ export async function fetchPublicTimer(sessionId?: string): Promise<{ timer: Pub
   if (!row) return { timer: null, offset: 0 }
   const { server_now, ...timer } = row
   return { timer: { ...timer, timer_accumulated_ms: Number(timer.timer_accumulated_ms) }, offset: Date.parse(server_now) - (t0 + t1) / 2 }
+}
+
+// ---------------------------------------------------------------------
+// Curso y notas
+// ---------------------------------------------------------------------
+
+export async function fetchCourseStudents(): Promise<CourseStudent[]> {
+  return check(await supabase.from('course_students').select('id, rut, full_name').order('full_name'))
+}
+
+export async function createCourseStudent(rut: string, full_name: string): Promise<CourseStudent> {
+  return check(await supabase.from('course_students').insert({ rut, full_name }).select('id, rut, full_name').single())
+}
+
+/** Integrantes de sesiones vinculados al curso (para saber en qué proyecto está cada estudiante). */
+export async function fetchStudentAssignments(): Promise<{ course_student_id: string; session_id: string; project_name: string }[]> {
+  const rows = check(
+    await supabase.from('students').select('course_student_id, session_id, session:sessions(project_name)').not('course_student_id', 'is', null),
+  ) as unknown as { course_student_id: string; session_id: string; session: { project_name: string } | { project_name: string }[] | null }[]
+  return rows.map((r) => {
+    const s = Array.isArray(r.session) ? r.session[0] : r.session
+    return { course_student_id: r.course_student_id, session_id: r.session_id, project_name: s?.project_name ?? '' }
+  })
+}
+
+export async function fetchStudentGrades(): Promise<StudentGrade[]> {
+  const rows = check(await supabase.from('student_grades').select('course_student_id, es1, es2')) as StudentGrade[]
+  return rows.map((r) => ({ ...r, es1: r.es1 === null ? null : Number(r.es1), es2: r.es2 === null ? null : Number(r.es2) }))
+}
+
+export async function saveStudentGrade(courseStudentId: string, field: 'es1' | 'es2', value: number | null) {
+  check(
+    await supabase
+      .from('student_grades')
+      .upsert({ course_student_id: courseStudentId, [field]: value, updated_at: new Date().toISOString() }, { onConflict: 'course_student_id' })
+      .select(),
+  )
+}
+
+export async function fetchGradeConfig(): Promise<{ components: GradeComponent[]; settings: GradeSettings }> {
+  const [c, s] = await Promise.all([
+    supabase.from('grade_components').select('*').order('sort'),
+    supabase.from('grade_settings').select('*').eq('id', 1).single(),
+  ])
+  const components = (check(c) as GradeComponent[]).map((x) => ({ ...x, weight: Number(x.weight) }))
+  const st = check(s) as GradeSettings
+  return {
+    components,
+    settings: { exigencia: Number(st.exigencia), min_grade: Number(st.min_grade), pass_grade: Number(st.pass_grade), max_grade: Number(st.max_grade) },
+  }
+}
+
+export async function updateGradeWeight(code: GradeCode, weight: number) {
+  check(await supabase.from('grade_components').update({ weight }).eq('code', code).select())
+}
+
+export async function updateExigencia(exigencia: number) {
+  check(await supabase.from('grade_settings').update({ exigencia }).eq('id', 1).select())
+}
+
+/** Todo lo necesario para calcular ES3/ES4 de las sesiones visibles. */
+export async function fetchGradingData(): Promise<{
+  sessions: Session[]
+  students: Student[]
+  evaluators: SessionEvaluator[]
+  evaluations: Evaluation[]
+}> {
+  const sessions = check(await supabase.from('sessions').select('*').order('presented_at')) as Session[]
+  const ids = sessions.map((s) => s.id)
+  if (ids.length === 0) return { sessions, students: [], evaluators: [], evaluations: [] }
+  const [st, ev, evs] = await Promise.all([
+    supabase.from('students').select('*').in('session_id', ids),
+    supabase.from('session_evaluators').select('*, teacher:teachers(*)').in('session_id', ids),
+    supabase.from('evaluations').select('*').in('session_id', ids),
+  ])
+  return { sessions, students: check(st), evaluators: check(ev), evaluations: check(evs) }
+}
+
+/** ¿El docente es guía de alguna sesión? (para mostrar la sección de notas). */
+export async function isGuideSomewhere(teacherId: string): Promise<boolean> {
+  const [a, b] = await Promise.all([
+    supabase.from('session_evaluators').select('id').eq('teacher_id', teacherId).eq('role', 'guia').limit(1),
+    supabase.from('sessions').select('id').eq('created_by', teacherId).limit(1),
+  ])
+  return (a.data?.length ?? 0) > 0 || (b.data?.length ?? 0) > 0
 }

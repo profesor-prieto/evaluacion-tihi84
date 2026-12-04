@@ -28,6 +28,9 @@ cercano al promedio de la comisión (si equidista de dos niveles, el inferior), 
 - **Avance de la comisión** en tiempo real para el Docente Guía.
 - **Rúbricas resultantes** ES4 y ES3 por separado, imprimibles (A4 horizontal, una hoja por estudiante, con firmas).
 - **Administración**: docentes (RUT, nombre, administrador) y puntajes por nivel de cada indicador.
+- **Notas** (solo docente guía o administrador): registro del curso por RUT; ES1 y ES2 ingresadas a mano; ES3 y ES4
+  calculadas desde la rúbrica resultante con escala de exigencia (60 % → 4,0); nota final ponderada
+  (15/25/25/35, editables) con las notas parciales redondeadas a 1 decimal; exportación a CSV.
 
 ### Permisos
 
@@ -60,6 +63,8 @@ Editables desde **Puntajes** (solo administradores).
 2. **Authentication → Sign In / Providers**: activar **Allow anonymous sign-ins**.
 3. **SQL Editor**: ejecutar `supabase/schema.sql` y luego `supabase/seed.sql`.
    En una base ya existente, aplicar además los scripts de `supabase/migrations/` en orden.
+   Los datos personales de estudiantes (RUT, notas) se cargan con scripts locales en `supabase/private/`,
+   carpeta excluida del repositorio.
 4. Reemplazar el administrador inicial (RUT `11.111.111-1`) por el docente real:
    ```sql
    update teachers set rut = '12345678-5', full_name = 'Nombre Apellido' where rut = '11111111-1';
@@ -103,6 +108,3 @@ src/lib/suggest.ts      sugerencia de sesión por fecha/hora — con tests
 src/pages/              login, proyectos, sesión, evaluación, resultados, administración
 ```
 
-## Créditos
-
-Ícono: [Título iconos creados por Magnific - Flaticon](https://www.flaticon.es/iconos-gratuitos/titulo).

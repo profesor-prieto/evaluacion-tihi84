@@ -27,3 +27,6 @@ dist-ssr
 .env
 .env.local
 .envrc
+
+# Datos personales de estudiantes (RUT, notas): nunca al repositorio
+supabase/private/
