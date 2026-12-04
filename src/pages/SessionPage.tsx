@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ItemEvaluator } from '../components/ItemEvaluator'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { SessionClock } from '../components/SessionClock'
 import { SharedTimer } from '../components/SharedTimer'
 import { IconTile, PageHero } from '../components/ui'
 import { deleteEvaluation, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
@@ -135,6 +136,7 @@ export function SessionPage() {
         {/* Columna lateral: en móvil va primero (cronómetro arriba). */}
         <aside className="contents lg:sticky lg:top-4 lg:order-2 lg:block lg:space-y-5">
           <div className="order-1 space-y-3 lg:order-none">
+          <SessionClock presentedAt={session.presented_at} clockOffset={clockOffset} />
           <SharedTimer
             session={session}
             clockOffset={clockOffset}

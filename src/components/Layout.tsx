@@ -43,7 +43,7 @@ export function Layout({ children }: { children: ReactNode }) {
                 {teacher.is_admin && (
                   <>
                     <NavLink to="/admin/teachers" className={navCls}><Users className="h-4 w-4" />Docentes</NavLink>
-                    <NavLink to="/admin/rubrics" className={navCls}><Settings2 className="h-4 w-4" />Puntajes</NavLink>
+                    <NavLink to="/admin/rubrics" className={navCls}><Settings2 className="h-4 w-4" />Configuración</NavLink>
                   </>
                 )}
               </nav>

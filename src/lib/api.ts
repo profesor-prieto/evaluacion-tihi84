@@ -297,3 +297,20 @@ export async function isGuideSomewhere(teacherId: string): Promise<boolean> {
   ])
   return (a.data?.length ?? 0) > 0 || (b.data?.length ?? 0) > 0
 }
+
+// ---------------------------------------------------------------------
+// Configuración general
+// ---------------------------------------------------------------------
+
+export const DEFAULT_SESSION_MINUTES = 45
+
+/** Duración de cada sesión (min). Si aún no existe la configuración, usa 45. */
+export async function fetchSessionMinutes(): Promise<number> {
+  const { data, error } = await supabase.from('app_settings').select('session_minutes').eq('id', 1).maybeSingle()
+  if (error || !data) return DEFAULT_SESSION_MINUTES
+  return Number((data as { session_minutes: number }).session_minutes) || DEFAULT_SESSION_MINUTES
+}
+
+export async function updateSessionMinutes(minutes: number) {
+  check(await supabase.from('app_settings').update({ session_minutes: minutes }).eq('id', 1).select())
+}

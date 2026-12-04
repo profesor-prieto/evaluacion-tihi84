@@ -2,6 +2,7 @@ import { CalendarClock, ChevronRight, FolderKanban, MonitorPlay, Plus, Sparkles 
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ErrorBox, Spinner } from '../components/Layout'
+import { SessionClock } from '../components/SessionClock'
 import { PageHero, SectionTitle } from '../components/ui'
 import { fetchSessions } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -63,6 +64,7 @@ export function HomePage() {
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-slate-600">
               <CalendarClock className="h-4 w-4" />{formatDateTime(suggested.presented_at)}
               <StatusBadge status={suggested.status} />
+              <SessionClock presentedAt={suggested.presented_at} compact />
             </div>
           </div>
           <div className="flex flex-wrap gap-2">

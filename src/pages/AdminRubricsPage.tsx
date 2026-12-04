@@ -1,8 +1,9 @@
-import { ListChecks } from 'lucide-react'
+import { CalendarClock, ListChecks } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ErrorBox, Spinner } from '../components/Layout'
 import { PageHero, SectionTitle } from '../components/ui'
-import { fetchInstruments, updateLevelPoints } from '../lib/api'
+import { fetchInstruments, updateLevelPoints, updateSessionMinutes } from '../lib/api'
+import { setSessionMinutesCache, useSessionMinutes } from '../lib/useSessionMinutes'
 import { formatPoints } from '../lib/format'
 import { maxPoints } from '../lib/scoring'
 import { errorMessage } from '../lib/supabase'
@@ -35,13 +36,15 @@ export function AdminRubricsPage() {
 
   return (
     <div className="space-y-5">
-      <PageHero eyebrow="Administración" title="Puntajes por nivel" subtitle="Los cambios afectan el cálculo de todas las rúbricas resultantes, también de sesiones ya evaluadas." />
+      <PageHero eyebrow="Administración" title="Configuración" subtitle="Duración de las sesiones y puntajes por nivel de cada indicador." />
+      <SessionMinutesCard onError={setError} />
       <ErrorBox message={error} />
       {instruments.map((ins) => {
         const items = ins.criteria.flatMap((c) => c.items.map((i) => ({ c, i })))
         const max = items.reduce((n, x) => n + maxPoints(x.i), 0)
         return (
           <section key={ins.code} className="card overflow-x-auto">
+            <p className="mb-2 text-xs text-slate-500">Los cambios de puntaje afectan el cálculo de todas las rúbricas resultantes, también de sesiones ya evaluadas.</p>
             <SectionTitle icon={ListChecks} eyebrow={`Puntaje máximo ${formatPoints(max)}`} title={`${ins.code} – ${ins.name}`} />
             <table className="mt-3 w-full text-sm">
               <thead className="text-left text-slate-500">
@@ -70,5 +73,44 @@ export function AdminRubricsPage() {
         )
       })}
     </div>
+  )
+}
+
+function SessionMinutesCard({ onError }: { onError: (m: string | null) => void }) {
+  const minutes = useSessionMinutes()
+  const [saved, setSaved] = useState(false)
+  async function save(raw: string) {
+    const v = Number(raw.trim())
+    if (!Number.isInteger(v) || v < 5 || v > 480) return onError('Duración inválida: use minutos enteros entre 5 y 480.')
+    if (v === minutes) return
+    try {
+      await updateSessionMinutes(v)
+      setSessionMinutesCache(v)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2000)
+      onError(null)
+    } catch (e) {
+      onError(errorMessage(e))
+    }
+  }
+  return (
+    <section className="card">
+      <SectionTitle icon={CalendarClock} eyebrow="Sesiones" title="Duración de cada sesión" />
+      <div className="flex flex-wrap items-center gap-3">
+        <input
+          key={minutes}
+          className={`input w-28 text-center ${saved ? 'border-emerald-500' : ''}`}
+          inputMode="numeric"
+          defaultValue={String(minutes)}
+          onBlur={(e) => void save(e.target.value)}
+          onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+          aria-label="Duración en minutos"
+        />
+        <span className="text-sm text-slate-600">minutos</span>
+        <p className="w-full text-xs text-slate-500 sm:w-auto">
+          La comisión ve cuántos minutos quedan del bloque, desde la fecha y hora programadas de cada sesión. No se muestra en el visor público.
+        </p>
+      </div>
+    </section>
   )
 }

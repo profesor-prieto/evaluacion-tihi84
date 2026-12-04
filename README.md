@@ -18,6 +18,8 @@ cercano al promedio de la comisión (si equidista de dos niveles, el inferior), 
 - **Selección del proyecto**: se sugiere la sesión más cercana a la fecha y hora actual.
 - **Sesiones**: proyecto, fecha/hora, integrantes (3 por defecto, ±) y comisión evaluadora (Docente Guía,
   Director de Carrera, acompañantes; 1 o más). El Director de Carrera se define solo en la comisión.
+- **Tiempo de la sesión** (solo comisión): minutos que quedan del bloque horario, calculados desde la fecha y
+  hora programadas y la duración configurada (45 min por defecto, editable por el administrador).
 - **Cronómetro compartido**: el Docente Guía inicia/pausa/reinicia; toda la comisión ve el tiempo en tiempo real
   (defensa ≤ 12 min, demostración ≤ 8 min, referencia 20 min).
 - **Visor de tiempo público** a pantalla completa, sin ingreso: `#/visor` muestra la presentación en curso y
@@ -27,7 +29,8 @@ cercano al promedio de la comisión (si equidista de dos niveles, el inferior), 
   el texto oficial completo se ve con ⓘ), con observaciones opcionales y guardado automático.
 - **Avance de la comisión** en tiempo real para el Docente Guía.
 - **Rúbricas resultantes** ES4 y ES3 por separado, imprimibles (A4 horizontal, una hoja por estudiante, con firmas).
-- **Administración**: docentes (RUT, nombre, administrador) y puntajes por nivel de cada indicador.
+- **Administración**: docentes (RUT, nombre, administrador); configuración (duración de las sesiones y puntajes por
+  nivel de cada indicador).
 - **Notas** (solo docente guía o administrador): registro del curso por RUT; ES1 y ES2 ingresadas a mano; ES3 y ES4
   calculadas desde la rúbrica resultante con escala de exigencia (60 % → 4,0); nota final ponderada
   (15/25/25/35, editables) con las notas parciales redondeadas a 1 decimal; exportación a CSV.
