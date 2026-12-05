@@ -51,7 +51,7 @@ export function HomePage() {
         <Link to="/visor" className="btn-light" title="Cronómetro de la presentación en curso, a pantalla completa (público)">
           <MonitorPlay className="h-4 w-4" />Visor de tiempo
         </Link>
-        <Link to="/sessions/new" className="btn-dark"><Plus className="h-4 w-4" />Nueva sesión</Link>
+        {teacher?.is_admin && <Link to="/sessions/new" className="btn-dark"><Plus className="h-4 w-4" />Nueva sesión</Link>}
       </PageHero>
       <ErrorBox message={error} />
 

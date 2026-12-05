@@ -37,7 +37,7 @@ function AuthGate() {
     <Layout>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/sessions/new" element={<SessionFormPage />} />
+        <Route path="/sessions/new" element={<Guard admin><SessionFormPage /></Guard>} />
         <Route path="/sessions/:id" element={<SessionPage />} />
         <Route path="/sessions/:id/edit" element={<SessionFormPage />} />
         <Route path="/sessions/:id/results/:code" element={<ResultsPage />} />
