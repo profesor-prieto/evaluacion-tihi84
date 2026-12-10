@@ -6,7 +6,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { SessionClock } from '../components/SessionClock'
 import { SharedTimer } from '../components/SharedTimer'
 import { IconTile, PageHero } from '../components/ui'
-import { deleteEvaluation, deleteEvaluationsFor, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
+import { adminClearEvaluations, deleteEvaluation, deleteEvaluationsFor, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
 import { evaluatorProgress } from '../lib/scoring'
@@ -197,6 +197,17 @@ export function SessionPage() {
                           })}
                         </div>
                       )}
+                      {teacher?.is_admin && !finished && ev.teacher_id !== teacher.id && evaluations.some((x) => x.evaluator_id === ev.id) && (
+                        <AdminClearPanel
+                          evaluatorName={ev.teacher?.full_name ?? 'el evaluador'}
+                          students={students}
+                          onClear={async (studentId, code) => {
+                            const n = await adminClearEvaluations(ev.id, studentId, code)
+                            await reload()
+                            return n
+                          }}
+                        />
+                      )}
                     </li>
                   )
                 })}
@@ -365,6 +376,63 @@ function FinishBar(props: {
       ) : (
         <button className="btn-primary" disabled={!complete} onClick={() => onToggle(true)}><CheckCircle2 className="h-4 w-4" />Finalizar mi {code}</button>
       )}
+    </div>
+  )
+}
+
+/** Administrador: limpia las valoraciones de otro evaluador para que vuelva a evaluar (no las edita). */
+function AdminClearPanel(props: {
+  evaluatorName: string
+  students: { id: string; full_name: string }[]
+  onClear: (studentId: string | null, code: InstrumentCode | null) => Promise<number>
+}) {
+  const { evaluatorName, students, onClear } = props
+  const [open, setOpen] = useState(false)
+  const [studentId, setStudentId] = useState('')
+  const [code, setCode] = useState<'' | InstrumentCode>('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  if (!open) {
+    return (
+      <button type="button" className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500 hover:text-brand" onClick={() => { setOpen(true); setMsg(null) }}>
+        <Eraser className="h-3.5 w-3.5" />Limpiar valoraciones…
+      </button>
+    )
+  }
+  const who = studentId ? students.find((s) => s.id === studentId)?.full_name : 'todos los integrantes'
+  const what = code || 'ES4 y ES3'
+  async function run() {
+    if (!window.confirm(`¿Borrar las valoraciones ${what} de ${evaluatorName} para ${who}?\nTambién se reabre su «Finalizar». No se puede deshacer.`)) return
+    setBusy(true)
+    try {
+      const n = await onClear(studentId || null, code || null)
+      window.alert(`Se borraron ${n} valoración(es) de ${evaluatorName}.`)
+      setOpen(false)
+    } catch (e) {
+      setMsg(errorMessage(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="mt-2 space-y-2 rounded-xl border border-brand/30 bg-brand-soft/40 p-2.5 text-xs">
+      <div className="font-semibold text-brand">Administrador · limpiar valoraciones de {evaluatorName}</div>
+      <select className="input py-1 text-xs" value={studentId} onChange={(e) => setStudentId(e.target.value)} aria-label="Estudiante">
+        <option value="">Todos los integrantes</option>
+        {students.map((s) => <option key={s.id} value={s.id}>{s.full_name}</option>)}
+      </select>
+      <select className="input py-1 text-xs" value={code} onChange={(e) => setCode(e.target.value as '' | InstrumentCode)} aria-label="Instrumento">
+        <option value="">ES4 y ES3</option>
+        <option value="ES4">Solo ES4</option>
+        <option value="ES3">Solo ES3</option>
+      </select>
+      <p className="text-slate-500">El docente deberá volver a evaluar. No se editan sus valoraciones.</p>
+      <div className="flex gap-2">
+        <button type="button" className="btn-primary px-3 py-1 text-xs" disabled={busy} onClick={() => void run()}><Eraser className="h-3.5 w-3.5" />Limpiar</button>
+        <button type="button" className="btn-ghost px-3 py-1 text-xs" disabled={busy} onClick={() => setOpen(false)}>Cancelar</button>
+      </div>
+      {msg && <p className="text-slate-600">{msg}</p>}
     </div>
   )
 }

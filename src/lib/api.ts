@@ -117,6 +117,15 @@ export async function deleteEvaluationsFor(evaluatorId: string, studentId: strin
   )
 }
 
+/** Administrador: borra valoraciones de otro evaluador (y reabre su «Finalizar»). Devuelve cuántas borró. */
+export async function adminClearEvaluations(evaluatorId: string, studentId: string | null, instrument: InstrumentCode | null): Promise<number> {
+  const { data, error } = await supabase.rpc('admin_clear_evaluations', {
+    p_evaluator: evaluatorId, p_student: studentId, p_instrument: instrument,
+  })
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
 export async function setCompleted(sessionId: string, instrument: InstrumentCode, value: boolean) {
   check(await supabase.rpc('set_evaluation_completed', { p_session: sessionId, p_instrument: instrument, p_value: value }))
 }
