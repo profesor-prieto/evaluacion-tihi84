@@ -108,6 +108,15 @@ export async function deleteEvaluation(evaluatorId: string, studentId: string, i
   )
 }
 
+/** Borra las valoraciones propias de un estudiante en los indicadores indicados (p. ej. todo un instrumento). */
+export async function deleteEvaluationsFor(evaluatorId: string, studentId: string, itemIds: string[]) {
+  if (itemIds.length === 0) return
+  check(
+    await supabase.from('evaluations').delete()
+      .eq('evaluator_id', evaluatorId).eq('student_id', studentId).in('item_id', itemIds),
+  )
+}
+
 export async function setCompleted(sessionId: string, instrument: InstrumentCode, value: boolean) {
   check(await supabase.rpc('set_evaluation_completed', { p_session: sessionId, p_instrument: instrument, p_value: value }))
 }

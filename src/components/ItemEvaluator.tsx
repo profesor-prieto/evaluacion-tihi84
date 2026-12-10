@@ -74,7 +74,14 @@ export function ItemEvaluator({ code, item, value, disabled, saving, onLevel, on
           ) : (
             <span className="text-slate-500">{value?.comment ? `Obs.: ${value.comment}` : ''}</span>
           )}
-          {saving && <span className="text-slate-400">Guardando…</span>}
+          <span className="flex items-center gap-3">
+            {saving && <span className="text-slate-400">Guardando…</span>}
+            {value && !disabled && !saving && (
+              <button type="button" className="text-slate-400 hover:text-brand" title="Quitar la valoración de este indicador" onClick={() => onLevel(null)}>
+                ✕ Quitar
+              </button>
+            )}
+          </span>
         </div>
       )}
       {showComment && value && !disabled && (

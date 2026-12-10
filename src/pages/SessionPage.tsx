@@ -1,4 +1,4 @@
-import { Check, Link2, MonitorPlay, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, FileText, GraduationCap, Lock, Pencil, Users } from 'lucide-react'
+import { Check, Link2, MonitorPlay, CalendarClock, CheckCircle2, ChevronRight, ClipboardList, Eraser, FileText, GraduationCap, Lock, Pencil, Users } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ItemEvaluator } from '../components/ItemEvaluator'
@@ -6,7 +6,7 @@ import { ErrorBox, Spinner } from '../components/Layout'
 import { SessionClock } from '../components/SessionClock'
 import { SharedTimer } from '../components/SharedTimer'
 import { IconTile, PageHero } from '../components/ui'
-import { deleteEvaluation, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
+import { deleteEvaluation, deleteEvaluationsFor, fetchInstruments, setCompleted, timerAction, updateSession, upsertEvaluation } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { formatDateTime } from '../lib/format'
 import { evaluatorProgress } from '../lib/scoring'
@@ -73,6 +73,22 @@ export function SessionPage() {
       setActionError(errorMessage(e))
     } finally {
       setSaving((s) => { const n = new Set(s); n.delete(key); return n })
+    }
+  }
+
+  async function clearStudent() {
+    if (!me || !studentId || !instrument) return
+    const name = students.find((s) => s.id === studentId)?.full_name ?? 'este estudiante'
+    const itemIds = instrument.criteria.flatMap((c) => c.items).map((it) => it.id).filter((id) => myEvals.has(`${studentId}|${id}`))
+    if (itemIds.length === 0) return
+    if (!window.confirm(`¿Quitar sus ${itemIds.length} valoraciones ${instrument.code} de ${name}? Esta acción no se puede deshacer.`)) return
+    setActionError(null)
+    try {
+      await deleteEvaluationsFor(me.id, studentId, itemIds)
+      const ids = new Set(itemIds)
+      setEvaluations((list) => list.filter((e) => !(e.evaluator_id === me.id && e.student_id === studentId && ids.has(e.item_id))))
+    } catch (e) {
+      setActionError(errorMessage(e))
     }
   }
 
@@ -258,6 +274,20 @@ export function SessionPage() {
                       )
                     })}
                   </div>
+
+                  {studentId && (() => {
+                    const mine = instrument.criteria.flatMap((c) => c.items).filter((it) => myEvals.has(`${studentId}|${it.id}`)).length
+                    return (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>{finished ? '' : locked ? `Su ${instrument.code} está finalizado: use «Reabrir mi ${instrument.code}» (abajo) para modificar o quitar valoraciones.` : 'Para quitar una valoración, toque de nuevo el nivel marcado o use «Quitar».'}</span>
+                        {mine > 0 && !locked && (
+                          <button type="button" className="btn-ghost text-xs" onClick={() => void clearStudent()}>
+                            <Eraser className="h-3.5 w-3.5" />Limpiar mis {mine} valoraciones {instrument.code} de este estudiante
+                          </button>
+                        )}
+                      </div>
+                    )
+                  })()}
 
                   {studentId && instrument.criteria.map((c) => (
                     <div key={c.id} className="space-y-2">
